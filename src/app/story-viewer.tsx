@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -45,22 +45,25 @@ export default function StoryViewerScreen() {
 
   const progress = useSharedValue(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasMarkedViewed = useRef<Set<string>>(new Set());
 
   // Animated progress style - must be called at top level
   const progressAnimatedStyle = useAnimatedStyle(() => ({
     width: `${progress.value * 100}%`,
   }));
 
-  // Filter stories based on params
-  const filteredStories = stories.filter((story) => {
-    if (params.userId) {
-      return story.userId === params.userId;
-    }
-    if (params.circleId) {
-      return story.circleId === params.circleId;
-    }
-    return true;
-  });
+  // Filter stories based on params - memoize to prevent recalculation
+  const filteredStories = useMemo(() => {
+    return stories.filter((story) => {
+      if (params.userId) {
+        return story.userId === params.userId;
+      }
+      if (params.circleId) {
+        return story.circleId === params.circleId;
+      }
+      return true;
+    });
+  }, [stories, params.userId, params.circleId]);
 
   const currentStory = filteredStories[currentIndex];
 
@@ -91,26 +94,31 @@ export default function StoryViewerScreen() {
     progress.value = withTiming(1, { duration: STORY_DURATION });
 
     timerRef.current = setTimeout(() => {
-      if (currentIndex < filteredStories.length - 1) {
-        setCurrentIndex((prev) => prev + 1);
-      } else {
-        router.back();
-      }
+      setCurrentIndex((prev) => {
+        if (prev < filteredStories.length - 1) {
+          return prev + 1;
+        } else {
+          router.back();
+          return prev;
+        }
+      });
     }, STORY_DURATION);
-  }, [currentIndex, filteredStories.length, progress, router]);
+  }, [filteredStories.length, progress, router]);
 
   const pauseTimer = useCallback(() => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
     }
-    progress.value = progress.value; // Freeze progress
-  }, [progress]);
+  }, []);
 
   useEffect(() => {
     if (!isPaused && currentStory) {
       startTimer();
-      // Mark story as viewed
-      markStoryViewed(currentStory.id);
+      // Mark story as viewed only once
+      if (!hasMarkedViewed.current.has(currentStory.id)) {
+        hasMarkedViewed.current.add(currentStory.id);
+        markStoryViewed(currentStory.id);
+      }
     } else {
       pauseTimer();
     }
@@ -120,7 +128,7 @@ export default function StoryViewerScreen() {
         clearTimeout(timerRef.current);
       }
     };
-  }, [currentIndex, isPaused, currentStory, startTimer, pauseTimer, markStoryViewed]);
+  }, [currentIndex, isPaused, currentStory?.id, startTimer, pauseTimer, markStoryViewed]);
 
   const goToNext = useCallback(() => {
     if (currentIndex < filteredStories.length - 1) {
@@ -218,7 +226,7 @@ export default function StoryViewerScreen() {
             <SafeAreaView className="flex-1">
               {/* Progress bars */}
               <View className="flex-row px-2 pt-2" style={{ gap: 4 }}>
-                {filteredStories.map((_, index) => (
+                {filteredStories.map((_story, index: number) => (
                   <View
                     key={index}
                     className="flex-1 h-0.5 bg-white/30 rounded-full overflow-hidden"

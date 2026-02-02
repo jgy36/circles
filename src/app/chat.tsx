@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -12,15 +12,15 @@ import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { ArrowLeft, Send, Info } from 'lucide-react-native';
+import { ArrowLeft, Send, Info, Users } from 'lucide-react-native';
 import { useAppStore } from '@/lib/store';
-import { getTimeAgo } from '@/lib/mock-data';
-import type { Message } from '@/lib/store';
+import { getTimeAgo, mockUsers } from '@/lib/mock-data';
+import type { Message, Chat } from '@/lib/store';
 
 export default function ChatScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{
-    type: 'circle' | 'crew' | 'dm';
+    type?: string;
     circleId?: string;
     crewId?: string;
     userId?: string;
@@ -32,45 +32,87 @@ export default function ChatScreen() {
   const currentUser = useAppStore((s) => s.currentUser);
   const sendMessage = useAppStore((s) => s.sendMessage);
   const markChatRead = useAppStore((s) => s.markChatRead);
+  const getOrCreateDmChat = useAppStore((s) => s.getOrCreateDmChat);
+  const createNewChat = useAppStore((s) => s.createNewChat);
 
   const [messageText, setMessageText] = useState('');
+  const [chatId, setChatId] = useState<string | null>(null);
   const listRef = useRef<FlashList<Message>>(null);
+  const hasInitialized = useRef(false);
 
-  // Find the relevant chat
-  const chat = useMemo(() => {
-    if (params.type === 'dm' && params.userId) {
-      return chats.find(
+  // Determine chat type from params
+  const chatType = (params.type as 'circle' | 'crew' | 'dm') ||
+    (params.userId ? 'dm' : params.crewId ? 'crew' : params.circleId ? 'circle' : 'dm');
+
+  // Initialize chat on mount
+  useEffect(() => {
+    if (hasInitialized.current) return;
+    hasInitialized.current = true;
+
+    let chat: Chat | null = null;
+
+    if (chatType === 'dm' && params.userId) {
+      // First try to find existing chat
+      chat = chats.find(
         (c) =>
           c.type === 'dm' &&
           c.participants.some((p) => p.id === params.userId)
-      );
-    }
-    if (params.type === 'circle' && params.circleId) {
-      return chats.find(
-        (c) => c.type === 'circle' && c.circleId === params.circleId
-      );
-    }
-    if (params.type === 'crew' && params.crewId) {
-      return chats.find(
-        (c) => c.type === 'crew' && c.crewId === params.crewId
-      );
-    }
-    return null;
-  }, [chats, params]);
+      ) || null;
 
-  // Get chat title and icon
+      // If no chat exists, create one
+      if (!chat) {
+        chat = getOrCreateDmChat(params.userId);
+      }
+    } else if (chatType === 'circle' && params.circleId) {
+      chat = chats.find(
+        (c) => c.type === 'circle' && c.circleId === params.circleId
+      ) || null;
+
+      if (!chat) {
+        chat = createNewChat('circle', { circleId: params.circleId });
+      }
+    } else if (chatType === 'crew' && params.crewId) {
+      chat = chats.find(
+        (c) => c.type === 'crew' && c.crewId === params.crewId
+      ) || null;
+
+      if (!chat) {
+        chat = createNewChat('crew', { crewId: params.crewId, circleId: params.circleId });
+      }
+    }
+
+    if (chat) {
+      setChatId(chat.id);
+    }
+  }, []);
+
+  // Get the current chat from store
+  const chat = useMemo(() => {
+    if (!chatId) return null;
+    return chats.find((c) => c.id === chatId) || null;
+  }, [chats, chatId]);
+
+  // Get chat info for header
   const chatInfo = useMemo(() => {
-    if (params.type === 'dm' && chat) {
-      const otherUser = chat.participants.find((p) => p.id !== currentUser?.id);
+    if (chatType === 'dm') {
+      // Find other user from chat or from params
+      let otherUser = chat?.participants.find((p) => p.id !== currentUser?.id);
+
+      // If no chat yet, find user from mockUsers
+      if (!otherUser && params.userId) {
+        otherUser = mockUsers.find((u) => u.id === params.userId);
+      }
+
       return {
         name: otherUser?.displayName || 'Unknown',
         iconUrl: otherUser?.avatarUrl || '',
         subtitle: otherUser?.vibeStatus
           ? `${otherUser.vibeStatus.emoji} ${otherUser.vibeStatus.text}`
           : 'Direct Message',
+        otherUserId: otherUser?.id,
       };
     }
-    if (params.type === 'circle' && params.circleId) {
+    if (chatType === 'circle' && params.circleId) {
       const circle = circles.find((c) => c.id === params.circleId);
       return {
         name: circle?.name || 'Unknown Circle',
@@ -78,7 +120,7 @@ export default function ChatScreen() {
         subtitle: `${circle?.memberCount || 0} members`,
       };
     }
-    if (params.type === 'crew' && params.crewId) {
+    if (chatType === 'crew' && params.crewId) {
       const crew = crews.find((c) => c.id === params.crewId);
       return {
         name: crew?.name || 'Unknown Crew',
@@ -87,38 +129,51 @@ export default function ChatScreen() {
       };
     }
     return { name: 'Chat', iconUrl: '', subtitle: '' };
-  }, [params, chat, circles, crews, currentUser?.id]);
+  }, [chatType, chat, circles, crews, currentUser?.id, params.userId, params.circleId, params.crewId]);
 
   // Mark chat as read when opened
   useEffect(() => {
-    if (chat) {
+    if (chat && chat.unreadCount > 0) {
       markChatRead(chat.id);
     }
-  }, [chat, markChatRead]);
+  }, [chat?.id, chat?.unreadCount, markChatRead]);
 
-  const handleBack = () => {
+  const handleBack = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.back();
-  };
+  }, [router]);
 
-  const handleSend = () => {
+  const handleSend = useCallback(() => {
     if (!messageText.trim() || !chat) return;
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     sendMessage(chat.id, messageText.trim());
     setMessageText('');
 
-    // Scroll to bottom
+    // Scroll to bottom after a short delay
     setTimeout(() => {
       listRef.current?.scrollToEnd({ animated: true });
     }, 100);
-  };
+  }, [messageText, chat, sendMessage]);
 
-  const renderMessage = ({ item, index }: { item: Message; index: number }) => {
+  const handleInfoPress = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (chatType === 'circle' && params.circleId) {
+      router.push(`/circle-members?circleId=${params.circleId}`);
+    } else if (chatType === 'crew' && params.crewId && params.circleId) {
+      router.push(`/circle-members?circleId=${params.circleId}`);
+    } else if (chatType === 'dm' && (chatInfo as { otherUserId?: string }).otherUserId) {
+      router.push(`/user-profile?userId=${(chatInfo as { otherUserId?: string }).otherUserId}`);
+    }
+  }, [chatType, params, chatInfo, router]);
+
+  const renderMessage = useCallback(({ item, index }: { item: Message; index: number }) => {
     const isOwnMessage = item.senderId === currentUser?.id;
+    const messages = chat?.messages || [];
     const showAvatar =
       !isOwnMessage &&
-      (index === 0 || chat?.messages[index - 1]?.senderId !== item.senderId);
+      (index === 0 || messages[index - 1]?.senderId !== item.senderId);
+    const showName = chatType !== 'dm' && showAvatar;
 
     return (
       <View
@@ -127,11 +182,18 @@ export default function ChatScreen() {
         {!isOwnMessage && (
           <View className="w-8 mr-2">
             {showAvatar && (
-              <Image
-                source={{ uri: item.sender.avatarUrl }}
-                style={{ width: 32, height: 32, borderRadius: 16 }}
-                contentFit="cover"
-              />
+              <Pressable
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  router.push(`/user-profile?userId=${item.senderId}`);
+                }}
+              >
+                <Image
+                  source={{ uri: item.sender.avatarUrl }}
+                  style={{ width: 32, height: 32, borderRadius: 16 }}
+                  contentFit="cover"
+                />
+              </Pressable>
             )}
           </View>
         )}
@@ -143,7 +205,7 @@ export default function ChatScreen() {
               : 'bg-tribes-card rounded-bl-sm'
           }`}
         >
-          {!isOwnMessage && showAvatar && params.type !== 'dm' && (
+          {showName && (
             <Text className="text-tribes-accent text-xs font-medium mb-1">
               {item.sender.displayName}
             </Text>
@@ -157,17 +219,21 @@ export default function ChatScreen() {
         </View>
       </View>
     );
-  };
+  }, [currentUser?.id, chat?.messages, chatType, router]);
 
-  if (!chat) {
-    return (
-      <View className="flex-1 bg-tribes-bg items-center justify-center">
-        <Text className="text-white">Chat not found</Text>
-        <Pressable onPress={handleBack} className="mt-4">
-          <Text className="text-tribes-accent">Go back</Text>
-        </Pressable>
-      </View>
-    );
+  // Show loading state while initializing
+  if (!chatId && !chat) {
+    // Still allow rendering if we have enough info to show the header
+    if (!params.userId && !params.circleId && !params.crewId) {
+      return (
+        <View className="flex-1 bg-tribes-bg items-center justify-center">
+          <Text className="text-white">Chat not found</Text>
+          <Pressable onPress={handleBack} className="mt-4">
+            <Text className="text-tribes-accent">Go back</Text>
+          </Pressable>
+        </View>
+      );
+    }
   }
 
   return (
@@ -179,28 +245,26 @@ export default function ChatScreen() {
             <ArrowLeft size={24} color="#fff" />
           </Pressable>
 
-          <Image
-            source={{ uri: chatInfo.iconUrl }}
-            style={{ width: 40, height: 40, borderRadius: 20 }}
-            contentFit="cover"
-          />
+          <Pressable onPress={handleInfoPress} className="flex-row items-center flex-1">
+            {chatInfo.iconUrl ? (
+              <Image
+                source={{ uri: chatInfo.iconUrl }}
+                style={{ width: 40, height: 40, borderRadius: 20 }}
+                contentFit="cover"
+              />
+            ) : (
+              <View className="w-10 h-10 rounded-full bg-tribes-card items-center justify-center">
+                <Users size={20} color="#78716C" />
+              </View>
+            )}
 
-          <View className="ml-3 flex-1">
-            <Text className="text-white font-semibold">{chatInfo.name}</Text>
-            <Text className="text-tribes-muted text-sm">{chatInfo.subtitle}</Text>
-          </View>
+            <View className="ml-3 flex-1">
+              <Text className="text-white font-semibold">{chatInfo.name}</Text>
+              <Text className="text-tribes-muted text-sm">{chatInfo.subtitle}</Text>
+            </View>
+          </Pressable>
 
-          <Pressable
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              if (params.type === 'circle' && params.circleId) {
-                router.push(`/circle-members?circleId=${params.circleId}`);
-              } else if (params.type === 'dm' && params.userId) {
-                router.push(`/user-profile?userId=${params.userId}`);
-              }
-            }}
-            className="p-2"
-          >
+          <Pressable onPress={handleInfoPress} className="p-2">
             <Info size={20} color="#78716C" />
           </Pressable>
         </View>
@@ -209,10 +273,9 @@ export default function ChatScreen() {
         <View className="flex-1">
           <FlashList
             ref={listRef}
-            data={chat.messages}
+            data={chat?.messages || []}
             renderItem={renderMessage}
             estimatedItemSize={70}
-            inverted={false}
             ListEmptyComponent={
               <View className="items-center justify-center py-20">
                 <Text className="text-tribes-muted text-lg">No messages yet</Text>
@@ -223,6 +286,11 @@ export default function ChatScreen() {
             }
             keyExtractor={(item) => item.id}
             contentContainerStyle={{ paddingVertical: 16 }}
+            onContentSizeChange={() => {
+              if (chat?.messages && chat.messages.length > 0) {
+                listRef.current?.scrollToEnd({ animated: false });
+              }
+            }}
           />
         </View>
 
@@ -241,15 +309,17 @@ export default function ChatScreen() {
                 onChangeText={setMessageText}
                 multiline
                 maxLength={1000}
+                onSubmitEditing={handleSend}
+                returnKeyType="send"
               />
               <Pressable
                 onPress={handleSend}
-                disabled={!messageText.trim()}
+                disabled={!messageText.trim() || !chat}
                 className={`w-12 h-12 rounded-full items-center justify-center ${
-                  messageText.trim() ? 'bg-tribes-accent' : 'bg-tribes-card'
+                  messageText.trim() && chat ? 'bg-tribes-accent' : 'bg-tribes-card'
                 }`}
               >
-                <Send size={20} color={messageText.trim() ? '#fff' : '#78716C'} />
+                <Send size={20} color={messageText.trim() && chat ? '#fff' : '#78716C'} />
               </Pressable>
             </View>
           </SafeAreaView>

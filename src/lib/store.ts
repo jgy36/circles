@@ -147,6 +147,8 @@ interface AppState {
   // Chat Actions
   sendMessage: (chatId: string, text: string) => void;
   markChatRead: (chatId: string) => void;
+  getOrCreateDmChat: (otherUserId: string) => Chat | null;
+  createNewChat: (type: 'circle' | 'crew' | 'dm', options: { circleId?: string; crewId?: string; userId?: string }) => Chat | null;
 
   // Persistence
   loadPersistedState: () => Promise<void>;
@@ -320,6 +322,103 @@ export const useAppStore = create<AppState>((set, get) => ({
         };
       }),
     });
+  },
+
+  getOrCreateDmChat: (otherUserId) => {
+    const { chats, currentUser, circles } = get();
+    if (!currentUser) return null;
+
+    // Find existing DM chat
+    const existingChat = chats.find(
+      (c) =>
+        c.type === 'dm' &&
+        c.participants.some((p) => p.id === otherUserId) &&
+        c.participants.some((p) => p.id === currentUser.id)
+    );
+
+    if (existingChat) return existingChat;
+
+    // Find the other user from circles
+    let otherUser: User | undefined;
+    for (const circle of circles) {
+      otherUser = circle.members.find((m) => m.id === otherUserId);
+      if (otherUser) break;
+    }
+
+    if (!otherUser) return null;
+
+    // Create new DM chat
+    const newChat: Chat = {
+      id: `dm-${Date.now()}`,
+      type: 'dm',
+      participants: [currentUser, otherUser],
+      messages: [],
+      lastMessageAt: new Date(),
+      unreadCount: 0,
+    };
+
+    set({ chats: [...chats, newChat] });
+    return newChat;
+  },
+
+  createNewChat: (type, options) => {
+    const { chats, currentUser, circles, crews } = get();
+    if (!currentUser) return null;
+
+    if (type === 'dm' && options.userId) {
+      return get().getOrCreateDmChat(options.userId);
+    }
+
+    if (type === 'circle' && options.circleId) {
+      // Check if chat already exists
+      const existing = chats.find(
+        (c) => c.type === 'circle' && c.circleId === options.circleId
+      );
+      if (existing) return existing;
+
+      const circle = circles.find((c) => c.id === options.circleId);
+      if (!circle) return null;
+
+      const newChat: Chat = {
+        id: `circle-chat-${Date.now()}`,
+        type: 'circle',
+        circleId: options.circleId,
+        participants: circle.members,
+        messages: [],
+        lastMessageAt: new Date(),
+        unreadCount: 0,
+      };
+
+      set({ chats: [...chats, newChat] });
+      return newChat;
+    }
+
+    if (type === 'crew' && options.crewId) {
+      // Check if chat already exists
+      const existing = chats.find(
+        (c) => c.type === 'crew' && c.crewId === options.crewId
+      );
+      if (existing) return existing;
+
+      const crew = crews.find((c) => c.id === options.crewId);
+      if (!crew) return null;
+
+      const newChat: Chat = {
+        id: `crew-chat-${Date.now()}`,
+        type: 'crew',
+        crewId: options.crewId,
+        circleId: crew.circleId,
+        participants: crew.members,
+        messages: [],
+        lastMessageAt: new Date(),
+        unreadCount: 0,
+      };
+
+      set({ chats: [...chats, newChat] });
+      return newChat;
+    }
+
+    return null;
   },
 
   // Persistence
