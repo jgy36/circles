@@ -1,0 +1,232 @@
+import React, { useState, useRef, useMemo } from 'react';
+import { View, Text, Pressable, Platform } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
+import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
+import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
+import * as Haptics from 'expo-haptics';
+import { MapPin, MessageCircle, Zap, X } from 'lucide-react-native';
+import { useAppStore } from '@/lib/store';
+import { getTimeAgo } from '@/lib/mock-data';
+
+export default function MapScreen() {
+  const router = useRouter();
+  const mapRef = useRef<MapView>(null);
+  const bottomSheetRef = useRef<BottomSheet>(null);
+
+  const circles = useAppStore((s) => s.circles);
+  const currentUser = useAppStore((s) => s.currentUser);
+
+  const [selectedUser, setSelectedUser] = useState<(typeof circles)[0]['members'][0] | null>(null);
+
+  // Get all unique users with location from all circles
+  const usersWithLocation = useMemo(() => {
+    const userMap = new Map<string, (typeof circles)[0]['members'][0]>();
+
+    circles.forEach((circle) => {
+      circle.members.forEach((member) => {
+        if (
+          member.locationSharingEnabled &&
+          member.lastLocation &&
+          member.id !== currentUser?.id
+        ) {
+          userMap.set(member.id, member);
+        }
+      });
+    });
+
+    return Array.from(userMap.values());
+  }, [circles, currentUser?.id]);
+
+  const handleMarkerPress = (user: (typeof circles)[0]['members'][0]) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSelectedUser(user);
+    bottomSheetRef.current?.snapToIndex(0);
+
+    if (user.lastLocation) {
+      mapRef.current?.animateToRegion(
+        {
+          latitude: user.lastLocation.latitude,
+          longitude: user.lastLocation.longitude,
+          latitudeDelta: 0.01,
+          longitudeDelta: 0.01,
+        },
+        500
+      );
+    }
+  };
+
+  const handleCloseSheet = () => {
+    setSelectedUser(null);
+    bottomSheetRef.current?.close();
+  };
+
+  const handleMessage = () => {
+    if (selectedUser) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      router.push(`/chat?type=dm&userId=${selectedUser.id}`);
+    }
+  };
+
+  const handleViewProfile = () => {
+    if (selectedUser) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      router.push(`/user-profile?userId=${selectedUser.id}`);
+    }
+  };
+
+  // Initial region (SF)
+  const initialRegion = {
+    latitude: currentUser?.lastLocation?.latitude ?? 37.7749,
+    longitude: currentUser?.lastLocation?.longitude ?? -122.4194,
+    latitudeDelta: 0.05,
+    longitudeDelta: 0.05,
+  };
+
+  return (
+    <View className="flex-1 bg-tribes-bg">
+      <MapView
+        ref={mapRef}
+        style={{ flex: 1 }}
+        provider={PROVIDER_DEFAULT}
+        initialRegion={initialRegion}
+        showsUserLocation
+        showsMyLocationButton
+        userInterfaceStyle="dark"
+      >
+        {usersWithLocation.map((user) =>
+          user.lastLocation ? (
+            <Marker
+              key={user.id}
+              coordinate={{
+                latitude: user.lastLocation.latitude,
+                longitude: user.lastLocation.longitude,
+              }}
+              onPress={() => handleMarkerPress(user)}
+            >
+              <View className="items-center">
+                <View className="bg-tribes-accent rounded-full p-1">
+                  <Image
+                    source={{ uri: user.avatarUrl }}
+                    style={{ width: 40, height: 40, borderRadius: 20 }}
+                    contentFit="cover"
+                  />
+                </View>
+                <View
+                  className="bg-tribes-accent px-2 py-1 rounded-lg mt-1"
+                  style={{
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.3,
+                    shadowRadius: 4,
+                    elevation: 4,
+                  }}
+                >
+                  <Text className="text-white text-xs font-semibold">
+                    {user.displayName.split(' ')[0]}
+                  </Text>
+                </View>
+              </View>
+            </Marker>
+          ) : null
+        )}
+      </MapView>
+
+      {/* Header overlay */}
+      <SafeAreaView
+        edges={['top']}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
+      >
+        <View className="px-4 py-3">
+          <View className="bg-tribes-card/90 rounded-2xl px-4 py-3 flex-row items-center">
+            <MapPin size={20} color="#FF7B4A" />
+            <Text className="text-white font-semibold ml-2">
+              {usersWithLocation.length} friends nearby
+            </Text>
+          </View>
+        </View>
+      </SafeAreaView>
+
+      {/* User Detail Bottom Sheet */}
+      <BottomSheet
+        ref={bottomSheetRef}
+        index={-1}
+        snapPoints={['30%']}
+        enablePanDownToClose
+        backgroundStyle={{ backgroundColor: '#1C1917' }}
+        handleIndicatorStyle={{ backgroundColor: '#78716C' }}
+        onClose={() => setSelectedUser(null)}
+      >
+        <BottomSheetView className="flex-1 px-6">
+          {selectedUser && (
+            <>
+              <View className="flex-row items-center mb-4">
+                <Image
+                  source={{ uri: selectedUser.avatarUrl }}
+                  style={{ width: 56, height: 56, borderRadius: 28 }}
+                  contentFit="cover"
+                />
+                <View className="ml-4 flex-1">
+                  <Text className="text-white text-xl font-bold">
+                    {selectedUser.displayName}
+                  </Text>
+                  <Text className="text-tribes-muted">
+                    @{selectedUser.username}
+                  </Text>
+                </View>
+                <Pressable onPress={handleCloseSheet}>
+                  <X size={24} color="#78716C" />
+                </Pressable>
+              </View>
+
+              {/* Vibe Status */}
+              {selectedUser.vibeStatus && (
+                <View className="flex-row items-center bg-tribes-card rounded-xl px-4 py-3 mb-4">
+                  <Text className="text-2xl mr-3">
+                    {selectedUser.vibeStatus.emoji}
+                  </Text>
+                  <View>
+                    <Text className="text-white font-medium">
+                      {selectedUser.vibeStatus.text}
+                    </Text>
+                    <Text className="text-tribes-muted text-sm">
+                      {getTimeAgo(selectedUser.vibeStatus.updatedAt)}
+                    </Text>
+                  </View>
+                </View>
+              )}
+
+              {/* Location info */}
+              {selectedUser.lastLocation && (
+                <Text className="text-tribes-muted text-sm mb-4">
+                  Last updated {getTimeAgo(selectedUser.lastLocation.updatedAt)}
+                </Text>
+              )}
+
+              {/* Actions */}
+              <View className="flex-row space-x-3">
+                <Pressable
+                  onPress={handleMessage}
+                  className="flex-1 bg-tribes-accent rounded-xl py-3 flex-row items-center justify-center"
+                >
+                  <MessageCircle size={20} color="#fff" />
+                  <Text className="text-white font-semibold ml-2">Message</Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleViewProfile}
+                  className="flex-1 bg-tribes-card border border-tribes-border rounded-xl py-3 flex-row items-center justify-center"
+                >
+                  <Zap size={20} color="#FF7B4A" />
+                  <Text className="text-tribes-accent font-semibold ml-2">
+                    Profile
+                  </Text>
+                </Pressable>
+              </View>
+            </>
+          )}
+        </BottomSheetView>
+      </BottomSheet>
+    </View>
+  );
+}

@@ -1,0 +1,259 @@
+import React, { useMemo } from 'react';
+import { View, Text, Pressable, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlashList } from '@shopify/flash-list';
+import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { Users, ChevronRight } from 'lucide-react-native';
+import { useAppStore } from '@/lib/store';
+import { getTimeAgo } from '@/lib/mock-data';
+import { StoryAvatar } from '@/components/StoryAvatar';
+
+type ChatItem = {
+  id: string;
+  type: 'circle' | 'crew' | 'dm';
+  name: string;
+  iconUrl: string;
+  lastMessage?: string;
+  lastMessageAt: Date;
+  unreadCount: number;
+  memberCount?: number;
+  circleId?: string;
+  crewId?: string;
+  userId?: string;
+};
+
+export default function CirclesScreen() {
+  const router = useRouter();
+  const circles = useAppStore((s) => s.circles);
+  const crews = useAppStore((s) => s.crews);
+  const chats = useAppStore((s) => s.chats);
+  const stories = useAppStore((s) => s.stories);
+  const currentUser = useAppStore((s) => s.currentUser);
+
+  // Combine circles and crews into chat list
+  const chatList = useMemo<ChatItem[]>(() => {
+    const items: ChatItem[] = [];
+
+    // Add circle chats
+    circles.forEach((circle) => {
+      const chat = chats.find(
+        (c) => c.type === 'circle' && c.circleId === circle.id
+      );
+      items.push({
+        id: `circle-${circle.id}`,
+        type: 'circle',
+        name: circle.name,
+        iconUrl: circle.iconUrl,
+        lastMessage: chat?.messages[chat.messages.length - 1]?.text,
+        lastMessageAt: chat?.lastMessageAt || circle.lastActivityAt,
+        unreadCount: chat?.unreadCount || 0,
+        memberCount: circle.memberCount,
+        circleId: circle.id,
+      });
+    });
+
+    // Add crew chats
+    crews.forEach((crew) => {
+      const chat = chats.find(
+        (c) => c.type === 'crew' && c.crewId === crew.id
+      );
+      items.push({
+        id: `crew-${crew.id}`,
+        type: 'crew',
+        name: crew.name,
+        iconUrl: crew.iconUrl,
+        lastMessage: chat?.messages[chat.messages.length - 1]?.text,
+        lastMessageAt: chat?.lastMessageAt || crew.lastActivityAt,
+        unreadCount: chat?.unreadCount || 0,
+        memberCount: crew.memberCount,
+        circleId: crew.circleId,
+        crewId: crew.id,
+      });
+    });
+
+    // Add DM chats
+    chats
+      .filter((c) => c.type === 'dm')
+      .forEach((chat) => {
+        const otherUser = chat.participants.find(
+          (p) => p.id !== currentUser?.id
+        );
+        if (otherUser) {
+          items.push({
+            id: `dm-${chat.id}`,
+            type: 'dm',
+            name: otherUser.displayName,
+            iconUrl: otherUser.avatarUrl,
+            lastMessage: chat.messages[chat.messages.length - 1]?.text,
+            lastMessageAt: chat.lastMessageAt,
+            unreadCount: chat.unreadCount,
+            userId: otherUser.id,
+          });
+        }
+      });
+
+    // Sort by last message time
+    return items.sort(
+      (a, b) =>
+        new Date(b.lastMessageAt).getTime() -
+        new Date(a.lastMessageAt).getTime()
+    );
+  }, [circles, crews, chats, currentUser?.id]);
+
+  // Get stories for circles/crews
+  const circleStories = useMemo(() => {
+    const storyMap = new Map<
+      string,
+      { circleId: string; name: string; hasUnviewed: boolean; user: any }
+    >();
+
+    stories
+      .filter((s) => s.circleId)
+      .forEach((story) => {
+        const circle = circles.find((c) => c.id === story.circleId);
+        if (circle) {
+          const hasUnviewed = !story.viewedBy.includes(currentUser?.id || '');
+          const existing = storyMap.get(circle.id);
+
+          if (!existing || hasUnviewed) {
+            storyMap.set(circle.id, {
+              circleId: circle.id,
+              name: circle.name,
+              hasUnviewed: existing?.hasUnviewed || hasUnviewed,
+              user: story.user,
+            });
+          }
+        }
+      });
+
+    return Array.from(storyMap.values());
+  }, [stories, circles, currentUser?.id]);
+
+  const handleOpenChat = (item: ChatItem) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (item.type === 'dm') {
+      router.push(`/chat?type=dm&userId=${item.userId}`);
+    } else if (item.type === 'circle') {
+      router.push(`/chat?type=circle&circleId=${item.circleId}`);
+    } else {
+      router.push(
+        `/chat?type=crew&circleId=${item.circleId}&crewId=${item.crewId}`
+      );
+    }
+  };
+
+  const handleOpenCircleStory = (circleId: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push(`/story-viewer?circleId=${circleId}`);
+  };
+
+  const renderChatItem = ({ item }: { item: ChatItem }) => (
+    <Pressable
+      onPress={() => handleOpenChat(item)}
+      className="flex-row items-center px-4 py-3 border-b border-tribes-border active:bg-tribes-card/50"
+    >
+      <View className="relative">
+        <Image
+          source={{ uri: item.iconUrl }}
+          style={{ width: 56, height: 56, borderRadius: 28 }}
+          contentFit="cover"
+        />
+        {item.type === 'crew' && (
+          <View className="absolute -bottom-1 -right-1 bg-tribes-accent rounded-full p-1">
+            <Users size={12} color="#fff" />
+          </View>
+        )}
+      </View>
+
+      <View className="ml-4 flex-1">
+        <View className="flex-row items-center justify-between">
+          <Text className="text-white font-semibold text-lg">{item.name}</Text>
+          <Text className="text-tribes-muted text-sm">
+            {getTimeAgo(item.lastMessageAt)}
+          </Text>
+        </View>
+        <View className="flex-row items-center justify-between mt-1">
+          <Text
+            className={`flex-1 mr-2 ${
+              item.unreadCount > 0 ? 'text-white' : 'text-tribes-muted'
+            }`}
+            numberOfLines={1}
+          >
+            {item.lastMessage || 'No messages yet'}
+          </Text>
+          {item.unreadCount > 0 && (
+            <View className="bg-tribes-accent rounded-full px-2 py-0.5 min-w-6 items-center">
+              <Text className="text-white text-xs font-bold">
+                {item.unreadCount}
+              </Text>
+            </View>
+          )}
+        </View>
+        {item.memberCount && (
+          <View className="flex-row items-center mt-1">
+            <Users size={12} color="#78716C" />
+            <Text className="text-tribes-muted text-xs ml-1">
+              {item.memberCount} members
+            </Text>
+          </View>
+        )}
+      </View>
+
+      <ChevronRight size={20} color="#78716C" />
+    </Pressable>
+  );
+
+  return (
+    <View className="flex-1 bg-tribes-bg">
+      <SafeAreaView edges={['top']} className="flex-1">
+        {/* Header */}
+        <View className="px-4 py-3 border-b border-tribes-border">
+          <Text className="text-2xl font-bold text-white">Circles & Crews</Text>
+        </View>
+
+        <FlashList
+          data={chatList}
+          renderItem={renderChatItem}
+          estimatedItemSize={80}
+          ListHeaderComponent={
+            circleStories.length > 0 ? (
+              <View className="border-b border-tribes-border">
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{
+                    paddingHorizontal: 16,
+                    paddingVertical: 12,
+                  }}
+                  style={{ flexGrow: 0 }}
+                >
+                  {circleStories.map((story) => (
+                    <StoryAvatar
+                      key={story.circleId}
+                      user={story.user}
+                      hasUnviewedStory={story.hasUnviewed}
+                      isCircleStory
+                      circleName={story.name}
+                      onPress={() => handleOpenCircleStory(story.circleId)}
+                    />
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null
+          }
+          ListEmptyComponent={
+            <View className="flex-1 items-center justify-center py-20">
+              <Text className="text-tribes-muted text-lg">No circles yet</Text>
+              <Text className="text-tribes-muted text-sm mt-2">
+                Create or join a circle to get started
+              </Text>
+            </View>
+          }
+          keyExtractor={(item) => item.id}
+        />
+      </SafeAreaView>
+    </View>
+  );
+}
