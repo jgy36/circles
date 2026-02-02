@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable, Dimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import Animated, {
@@ -7,19 +7,27 @@ import Animated, {
   useSharedValue,
   withSpring,
   withSequence,
+  withTiming,
   runOnJS,
+  FadeIn,
+  FadeOut,
+  SlideInDown,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
-import { Heart, MessageCircle, MapPin } from 'lucide-react-native';
+import { Heart, MessageCircle, MapPin, X } from 'lucide-react-native';
 import type { Post } from '@/lib/store';
 import { useAppStore } from '@/lib/store';
 import { getTimeAgo, availableReactions } from '@/lib/mock-data';
+
+const { width } = Dimensions.get('window');
 
 type PostCardProps = {
   post: Post;
   onOpenComments: (postId: string) => void;
 };
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export function PostCard({ post, onOpenComments }: PostCardProps) {
   const router = useRouter();
@@ -30,6 +38,7 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const heartScale = useSharedValue(1);
   const heartOpacity = useSharedValue(0);
+  const reactionButtonScale = useSharedValue(1);
 
   const userReaction = post.reactions.find((r) => r.userId === currentUser?.id);
 
@@ -64,14 +73,30 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
     opacity: heartOpacity.value,
   }));
 
+  const reactionButtonAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: reactionButtonScale.value }],
+  }));
+
   const handleReaction = (emoji: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+    // Animate the button
+    reactionButtonScale.value = withSequence(
+      withSpring(1.3, { damping: 2 }),
+      withSpring(1, { damping: 4 })
+    );
+
     if (userReaction?.emoji === emoji) {
       removeReaction(post.id);
     } else {
       addReaction(post.id, emoji);
     }
     setShowReactionPicker(false);
+  };
+
+  const handleTogglePicker = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setShowReactionPicker(!showReactionPicker);
   };
 
   const handleOpenProfile = () => {
@@ -158,62 +183,118 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
 
       {/* Actions */}
       <View className="px-4 py-3">
-        <View className="flex-row items-center">
-          {/* Reaction button */}
-          <Pressable
-            onPress={() => setShowReactionPicker(!showReactionPicker)}
-            onLongPress={() => setShowReactionPicker(true)}
-            className="flex-row items-center mr-4"
-          >
-            {userReaction ? (
-              <Text className="text-2xl">{userReaction.emoji}</Text>
-            ) : (
-              <Heart size={26} color="#fff" />
-            )}
-          </Pressable>
+        <View className="flex-row items-center justify-between">
+          <View className="flex-row items-center">
+            {/* Reaction button with animation */}
+            <AnimatedPressable
+              onPress={handleTogglePicker}
+              onLongPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                setShowReactionPicker(true);
+              }}
+              style={reactionButtonAnimatedStyle}
+              className="flex-row items-center mr-4"
+            >
+              {userReaction ? (
+                <View className="w-8 h-8 items-center justify-center">
+                  <Text className="text-2xl">{userReaction.emoji}</Text>
+                </View>
+              ) : (
+                <View className="w-8 h-8 items-center justify-center">
+                  <Heart size={26} color="#fff" />
+                </View>
+              )}
+            </AnimatedPressable>
 
-          {/* Comment button */}
-          <Pressable
-            onPress={() => onOpenComments(post.id)}
-            className="flex-row items-center"
-          >
-            <MessageCircle size={26} color="#fff" />
-          </Pressable>
+            {/* Comment button */}
+            <Pressable
+              onPress={() => onOpenComments(post.id)}
+              className="flex-row items-center"
+            >
+              <MessageCircle size={26} color="#fff" />
+              {post.comments.length > 0 && (
+                <Text className="text-white ml-2">{post.comments.length}</Text>
+              )}
+            </Pressable>
+          </View>
+
+          {/* Quick reaction counts inline */}
+          {Object.keys(reactionCounts).length > 0 && (
+            <View className="flex-row items-center">
+              {Object.entries(reactionCounts).slice(0, 3).map(([emoji, count]) => (
+                <Pressable
+                  key={emoji}
+                  onPress={() => handleReaction(emoji)}
+                  className={`flex-row items-center rounded-full px-2 py-1 ml-1 ${
+                    userReaction?.emoji === emoji ? 'bg-tribes-accent/30' : 'bg-tribes-border/50'
+                  }`}
+                >
+                  <Text className="text-sm">{emoji}</Text>
+                  <Text className="text-white text-sm ml-1">{count}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
         </View>
 
-        {/* Reaction picker */}
+        {/* Improved Reaction picker */}
         {showReactionPicker && (
-          <View className="flex-row items-center bg-tribes-border rounded-full px-2 py-2 mt-2 self-start">
-            {availableReactions.slice(0, 6).map((emoji) => (
-              <Pressable
-                key={emoji}
-                onPress={() => handleReaction(emoji)}
-                className={`px-2 py-1 rounded-full ${userReaction?.emoji === emoji ? 'bg-tribes-accent/30' : ''}`}
-              >
-                <Text className="text-xl">{emoji}</Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
-
-        {/* Reaction counts */}
-        {Object.keys(reactionCounts).length > 0 && (
-          <View className="flex-row items-center mt-2">
-            {Object.entries(reactionCounts).map(([emoji, count]) => (
-              <View
-                key={emoji}
-                className="flex-row items-center bg-tribes-border/50 rounded-full px-2 py-1 mr-2"
-              >
-                <Text className="text-sm">{emoji}</Text>
-                <Text className="text-white text-sm ml-1">{count}</Text>
+          <Animated.View
+            entering={SlideInDown.duration(200).springify()}
+            exiting={FadeOut.duration(100)}
+            className="mt-3"
+          >
+            <View className="bg-tribes-bg border border-tribes-border rounded-2xl p-3">
+              {/* Header */}
+              <View className="flex-row items-center justify-between mb-3">
+                <Text className="text-tribes-muted text-sm">React to this post</Text>
+                <Pressable onPress={() => setShowReactionPicker(false)}>
+                  <X size={16} color="#78716C" />
+                </Pressable>
               </View>
-            ))}
-          </View>
+
+              {/* Emoji grid - 2 rows */}
+              <View className="flex-row flex-wrap justify-between">
+                {availableReactions.map((emoji, index) => {
+                  const isSelected = userReaction?.emoji === emoji;
+                  return (
+                    <Pressable
+                      key={emoji}
+                      onPress={() => handleReaction(emoji)}
+                      className={`w-12 h-12 items-center justify-center rounded-xl mb-2 ${
+                        isSelected ? 'bg-tribes-accent/30' : 'bg-tribes-card'
+                      }`}
+                      style={{
+                        borderWidth: isSelected ? 2 : 0,
+                        borderColor: isSelected ? '#FF7B4A' : 'transparent',
+                      }}
+                    >
+                      <Text className="text-2xl">{emoji}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {/* Remove reaction button */}
+              {userReaction && (
+                <Pressable
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    removeReaction(post.id);
+                    setShowReactionPicker(false);
+                  }}
+                  className="mt-2 py-2 items-center"
+                >
+                  <Text className="text-tribes-muted text-sm">Remove reaction</Text>
+                </Pressable>
+              )}
+            </View>
+          </Animated.View>
         )}
 
         {/* Caption */}
         {post.caption && (
-          <View className="mt-2">
+          <View className="mt-3">
             <Text className="text-white">
               <Text className="font-semibold">{post.user.displayName}</Text>{' '}
               {post.caption}

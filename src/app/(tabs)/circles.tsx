@@ -5,10 +5,17 @@ import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { Users, ChevronRight } from 'lucide-react-native';
+import { Users, ChevronRight, User, MessageCircle } from 'lucide-react-native';
 import { useAppStore } from '@/lib/store';
 import { getTimeAgo } from '@/lib/mock-data';
 import { StoryAvatar } from '@/components/StoryAvatar';
+
+// Color coding for different chat types
+const chatTypeColors = {
+  circle: { bg: '#FF7B4A20', text: '#FF7B4A', label: 'Circle' }, // Orange
+  crew: { bg: '#00D4FF20', text: '#00D4FF', label: 'Crew' }, // Cyan
+  dm: { bg: '#4ADE8020', text: '#4ADE80', label: 'Direct' }, // Green
+};
 
 type ChatItem = {
   id: string;
@@ -149,61 +156,95 @@ export default function CirclesScreen() {
     router.push(`/story-viewer?circleId=${circleId}`);
   };
 
-  const renderChatItem = ({ item }: { item: ChatItem }) => (
-    <Pressable
-      onPress={() => handleOpenChat(item)}
-      className="flex-row items-center px-4 py-3 border-b border-tribes-border active:bg-tribes-card/50"
-    >
-      <View className="relative">
-        <Image
-          source={{ uri: item.iconUrl }}
-          style={{ width: 56, height: 56, borderRadius: 28 }}
-          contentFit="cover"
-        />
-        {item.type === 'crew' && (
-          <View className="absolute -bottom-1 -right-1 bg-tribes-accent rounded-full p-1">
-            <Users size={12} color="#fff" />
-          </View>
-        )}
-      </View>
+  const renderChatItem = ({ item }: { item: ChatItem }) => {
+    const typeColor = chatTypeColors[item.type];
 
-      <View className="ml-4 flex-1">
-        <View className="flex-row items-center justify-between">
-          <Text className="text-white font-semibold text-lg">{item.name}</Text>
-          <Text className="text-tribes-muted text-sm">
-            {getTimeAgo(item.lastMessageAt)}
-          </Text>
-        </View>
-        <View className="flex-row items-center justify-between mt-1">
-          <Text
-            className={`flex-1 mr-2 ${
-              item.unreadCount > 0 ? 'text-white' : 'text-tribes-muted'
-            }`}
-            numberOfLines={1}
+    return (
+      <Pressable
+        onPress={() => handleOpenChat(item)}
+        className="flex-row items-center px-4 py-3 border-b border-tribes-border active:bg-tribes-card/50"
+      >
+        <View className="relative">
+          {/* Colored ring based on chat type */}
+          <View
+            style={{
+              borderRadius: 32,
+              padding: 2,
+              borderWidth: 2,
+              borderColor: typeColor.text,
+            }}
           >
-            {item.lastMessage || 'No messages yet'}
-          </Text>
-          {item.unreadCount > 0 && (
-            <View className="bg-tribes-accent rounded-full px-2 py-0.5 min-w-6 items-center">
-              <Text className="text-white text-xs font-bold">
-                {item.unreadCount}
+            <Image
+              source={{ uri: item.iconUrl }}
+              style={{ width: 52, height: 52, borderRadius: 26 }}
+              contentFit="cover"
+            />
+          </View>
+          {/* Type indicator badge */}
+          <View
+            className="absolute -bottom-1 -right-1 rounded-full px-1.5 py-0.5"
+            style={{ backgroundColor: typeColor.bg, borderWidth: 1, borderColor: typeColor.text }}
+          >
+            {item.type === 'circle' && <Users size={10} color={typeColor.text} />}
+            {item.type === 'crew' && <MessageCircle size={10} color={typeColor.text} />}
+            {item.type === 'dm' && <User size={10} color={typeColor.text} />}
+          </View>
+        </View>
+
+        <View className="ml-4 flex-1">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center flex-1">
+              <Text className="text-white font-semibold text-lg" numberOfLines={1}>
+                {item.name}
+              </Text>
+              {/* Type label */}
+              <View
+                className="ml-2 px-2 py-0.5 rounded-full"
+                style={{ backgroundColor: typeColor.bg }}
+              >
+                <Text style={{ color: typeColor.text, fontSize: 10, fontWeight: '600' }}>
+                  {typeColor.label}
+                </Text>
+              </View>
+            </View>
+            <Text className="text-tribes-muted text-sm ml-2">
+              {getTimeAgo(item.lastMessageAt)}
+            </Text>
+          </View>
+          <View className="flex-row items-center justify-between mt-1">
+            <Text
+              className={`flex-1 mr-2 ${
+                item.unreadCount > 0 ? 'text-white' : 'text-tribes-muted'
+              }`}
+              numberOfLines={1}
+            >
+              {item.lastMessage || 'No messages yet'}
+            </Text>
+            {item.unreadCount > 0 && (
+              <View
+                className="rounded-full px-2 py-0.5 min-w-6 items-center"
+                style={{ backgroundColor: typeColor.text }}
+              >
+                <Text className="text-white text-xs font-bold">
+                  {item.unreadCount}
+                </Text>
+              </View>
+            )}
+          </View>
+          {item.memberCount && (
+            <View className="flex-row items-center mt-1">
+              <Users size={12} color="#78716C" />
+              <Text className="text-tribes-muted text-xs ml-1">
+                {item.memberCount} members
               </Text>
             </View>
           )}
         </View>
-        {item.memberCount && (
-          <View className="flex-row items-center mt-1">
-            <Users size={12} color="#78716C" />
-            <Text className="text-tribes-muted text-xs ml-1">
-              {item.memberCount} members
-            </Text>
-          </View>
-        )}
-      </View>
 
-      <ChevronRight size={20} color="#78716C" />
-    </Pressable>
-  );
+        <ChevronRight size={20} color="#78716C" />
+      </Pressable>
+    );
+  };
 
   return (
     <View className="flex-1 bg-tribes-bg">

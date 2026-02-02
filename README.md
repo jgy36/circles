@@ -26,13 +26,15 @@ A private, circle-based social app where users share content only within small f
 - Chronological feed of posts from selected circle
 - Stories bar at top with personal and circle stories
 - Circle selector dropdown to filter content
+- Notification bell to view notifications
 - Pull-to-refresh functionality
 
 ### Posts & Interactions
 - Image posts with captions and location
 - Vibe tag badges (colored pills showing current mood)
 - Double-tap to react with heart
-- Emoji reaction system (one reaction per user)
+- Improved emoji reaction picker with grid layout
+- Quick reaction counts inline with tap to toggle
 - Comments modal with text input
 
 ### Stories
@@ -43,33 +45,55 @@ A private, circle-based social app where users share content only within small f
 - Swipe down to dismiss
 - Reply with text message
 - Auto-advance after 5 seconds
+- Story audience options: Personal, Circle, or Crew
+
+### Create Posts & Stories
+- Modern redesigned create screen
+- Toggle between Post and Story modes
+- For Posts: Select circle, add caption, add vibe tag
+- For Stories: Choose audience (Personal/Circle/Crew)
+- Posts and stories now actually save to the feed
 
 ### Circles & Crews
 - Circles: Main friend groups (15-30 people)
 - Crews: Smaller subgroups within circles
 - Circle/crew group chats
+- Color-coded message types (Orange for Circles, Cyan for Crews, Green for DMs)
 - Member list with quick actions
 - Recent activity indicators
 
 ### Map View
 - Shows friends' real-time locations
-- Only shows users with location sharing enabled
+- Current user shown with green pin labeled "You"
+- Friends shown with orange pins
 - Tap marker to see friend details
 - Quick actions (message, view profile)
 
 ### User Profiles
+- Customizable background picture (larger, more visible)
 - Profile header with avatar and vibe status
-- Quick actions (map, message, send vibe)
+- Three compact quick action buttons: Map, Edit, Vibe
+- Edit profile pre-fills existing data
+- Vibe picker modal to change status
 - Shared circles section
 - Posts grid (only from shared circles)
 
 ### Messaging
 - Group chats for circles and crews
 - Direct messages (DMs)
+- Color differentiation by chat type
 - Real-time message display
 - Read receipts
 
+### Notifications
+- Dedicated notifications screen
+- Grouped by Today, Yesterday, This Week, Earlier
+- Reaction and comment notifications
+- Circle invite notifications
+- Visual indicators for unread
+
 ### Settings
+- Appearance/Theme settings (Dark, Light, Sunset, Ocean, Forest)
 - Notifications toggles
 - Location sharing settings
 - Privacy settings
@@ -85,23 +109,24 @@ src/
     index.tsx            # Welcome/landing screen
     phone-auth.tsx       # Phone authentication
     verify-code.tsx      # Verification code input
-    profile-setup.tsx    # Profile setup flow
+    profile-setup.tsx    # Profile setup flow (with edit mode)
     story-viewer.tsx     # Full-screen story viewer
     comments.tsx         # Comments modal
     chat.tsx             # Chat/messaging screen
     user-profile.tsx     # Other user's profile
-    settings.tsx         # Settings screens
+    settings.tsx         # Settings screens (with appearance)
     circle-members.tsx   # Circle members modal
+    notifications.tsx    # Notifications screen
     (tabs)/
       _layout.tsx        # Tab navigation layout
       index.tsx          # Home feed
-      map.tsx            # Map view
-      create.tsx         # Post creation
-      circles.tsx        # Circles & crews list
-      profile.tsx        # Current user profile
+      map.tsx            # Map view (with user pin)
+      create.tsx         # Post/Story creation
+      circles.tsx        # Circles & crews list (color-coded)
+      profile.tsx        # Current user profile (redesigned)
   components/
     CircleSelector.tsx   # Dropdown circle picker
-    PostCard.tsx         # Feed post component
+    PostCard.tsx         # Feed post component (improved reactions)
     StoryAvatar.tsx      # Story avatar with ring
   lib/
     store.ts             # Zustand store
@@ -111,6 +136,7 @@ src/
 
 ## Color Palette
 
+### Default Dark Theme
 - Background: #0C0A09 (neutral-950)
 - Cards: #1C1917 (neutral-900)
 - Borders: #292524 (neutral-800)
@@ -119,6 +145,17 @@ src/
 - Success: #22C55E
 - Warning: #F59E0B
 - Error: #EF4444
+
+### Chat Type Colors
+- Circles: #FF7B4A (Orange)
+- Crews: #00D4FF (Cyan)
+- DMs: #4ADE80 (Green)
+
+### Additional Themes (in Settings)
+- Light: White background with orange accent
+- Sunset: Purple/pink tones
+- Ocean: Deep blue tones with cyan accent
+- Forest: Green tones
 
 ## Running the App
 
@@ -134,6 +171,18 @@ The app currently uses mock data for demonstration. The mock data includes:
 - 4 stories
 - Sample chat conversations
 
+## Recent Updates
+
+- Profile screen: Larger background picture, 3 compact action buttons
+- Edit profile: Pre-fills existing user data
+- Create screen: Redesigned with story audience options
+- Posts/Stories: Now actually save to feed and profile
+- Messages: Color-coded by type (Circles/Crews/DMs)
+- Map: Shows current user's pin with green styling
+- Notifications: New dedicated screen with grouped notifications
+- Reactions: Improved picker with grid layout and animations
+- Settings: Added appearance/theme selection
+
 ## Future Enhancements
 
 - Supabase integration for real backend
@@ -143,3 +192,4 @@ The app currently uses mock data for demonstration. The mock data includes:
 - Voice replies for stories
 - Circle/crew creation flow
 - Invite system
+- Theme persistence across sessions

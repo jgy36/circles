@@ -11,11 +11,11 @@ import { useAppStore } from '@/lib/store';
 import { getTimeAgo, vibeOptions } from '@/lib/mock-data';
 import { StoryAvatar } from '@/components/StoryAvatar';
 
-const { width } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window');
 const GRID_GAP = 2;
 const GRID_COLUMNS = 3;
 const IMAGE_SIZE = (width - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS;
-const BACKGROUND_HEIGHT = width * 0.6;
+const BACKGROUND_HEIGHT = height * 0.35;
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -260,35 +260,34 @@ export default function ProfileScreen() {
                 Last updated {getTimeAgo(currentUser.vibeStatus.updatedAt)}
               </Text>
             )}
-
-            {/* Edit Profile Button */}
-            <Pressable
-              onPress={handleEditProfile}
-              className="flex-row items-center bg-tribes-card border border-tribes-border rounded-xl px-6 py-3 mt-4"
-            >
-              <Edit3 size={18} color="#fff" />
-              <Text className="text-white font-medium ml-2">Edit Profile</Text>
-            </Pressable>
           </View>
 
-          {/* Quick Actions - Only See on Map and Change Vibe for own profile */}
-          <View className="flex-row justify-center px-4 mt-6 mb-6" style={{ gap: 16 }}>
+          {/* Quick Actions - 3 across: See on Map, Edit Profile, Change Vibe */}
+          <View className="flex-row justify-center px-4 mt-4 mb-6" style={{ gap: 8 }}>
             {currentUser.locationSharingEnabled && (
               <Pressable
                 onPress={handleSeeOnMap}
-                className="items-center bg-tribes-card border border-tribes-border rounded-2xl px-5 py-4 flex-1"
+                className="items-center bg-tribes-card border border-tribes-border rounded-xl px-3 py-3 flex-1"
               >
-                <MapPin size={24} color="#FF7B4A" />
-                <Text className="text-white text-sm mt-2">See on Map</Text>
+                <MapPin size={18} color="#FF7B4A" />
+                <Text className="text-white text-xs mt-1">Map</Text>
               </Pressable>
             )}
 
             <Pressable
-              onPress={handleChangeVibe}
-              className="items-center bg-tribes-card border border-tribes-border rounded-2xl px-5 py-4 flex-1"
+              onPress={handleEditProfile}
+              className="items-center bg-tribes-card border border-tribes-border rounded-xl px-3 py-3 flex-1"
             >
-              <Zap size={24} color="#FF7B4A" />
-              <Text className="text-white text-sm mt-2">Change Vibe</Text>
+              <Edit3 size={18} color="#FF7B4A" />
+              <Text className="text-white text-xs mt-1">Edit</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={handleChangeVibe}
+              className="items-center bg-tribes-card border border-tribes-border rounded-xl px-3 py-3 flex-1"
+            >
+              <Zap size={18} color="#FF7B4A" />
+              <Text className="text-white text-xs mt-1">Vibe</Text>
             </Pressable>
           </View>
 

@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import * as Haptics from 'expo-haptics';
-import { MapPin, MessageCircle, Zap, X } from 'lucide-react-native';
+import { MapPin, MessageCircle, Zap, X, Navigation } from 'lucide-react-native';
 import { useAppStore } from '@/lib/store';
 import { getTimeAgo } from '@/lib/mock-data';
 
@@ -91,10 +91,65 @@ export default function MapScreen() {
         style={{ flex: 1 }}
         provider={PROVIDER_DEFAULT}
         initialRegion={initialRegion}
-        showsUserLocation
+        showsUserLocation={false}
         showsMyLocationButton
         userInterfaceStyle="dark"
       >
+        {/* Current User's Pin */}
+        {currentUser?.locationSharingEnabled && currentUser?.lastLocation && (
+          <Marker
+            coordinate={{
+              latitude: currentUser.lastLocation.latitude,
+              longitude: currentUser.lastLocation.longitude,
+            }}
+            anchor={{ x: 0.5, y: 0.5 }}
+          >
+            <View className="items-center">
+              {/* Pulsing ring effect */}
+              <View
+                style={{
+                  position: 'absolute',
+                  width: 60,
+                  height: 60,
+                  borderRadius: 30,
+                  backgroundColor: '#4ADE8040',
+                  top: -6,
+                }}
+              />
+              <View
+                style={{
+                  borderWidth: 3,
+                  borderColor: '#4ADE80',
+                  borderRadius: 24,
+                  padding: 2,
+                  backgroundColor: '#0C0A09',
+                }}
+              >
+                <Image
+                  source={{ uri: currentUser.avatarUrl }}
+                  style={{ width: 40, height: 40, borderRadius: 20 }}
+                  contentFit="cover"
+                />
+              </View>
+              <View
+                className="px-2 py-1 rounded-lg mt-1 flex-row items-center"
+                style={{
+                  backgroundColor: '#4ADE80',
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.3,
+                  shadowRadius: 4,
+                  elevation: 4,
+                }}
+              >
+                <Navigation size={10} color="#fff" />
+                <Text className="text-white text-xs font-semibold ml-1">You</Text>
+              </View>
+            </View>
+          </Marker>
+        )}
+
+        {/* Other Users' Pins */}
         {usersWithLocation.map((user) =>
           user.lastLocation ? (
             <Marker

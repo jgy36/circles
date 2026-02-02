@@ -146,7 +146,7 @@ export default function HomeScreen() {
             <Pressable
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                router.push('/settings');
+                router.push('/notifications');
               }}
               className="w-10 h-10 rounded-full bg-tribes-card items-center justify-center"
             >

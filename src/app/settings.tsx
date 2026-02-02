@@ -16,10 +16,24 @@ import {
   MessageCircle,
   Eye,
   Users,
+  Palette,
+  Sun,
+  Moon,
+  Check,
 } from 'lucide-react-native';
 import { useAppStore } from '@/lib/store';
 
-type SettingsSection = 'main' | 'notifications' | 'location' | 'privacy' | 'help';
+type SettingsSection = 'main' | 'notifications' | 'location' | 'privacy' | 'help' | 'appearance';
+
+type ThemeOption = 'dark' | 'light' | 'sunset' | 'ocean' | 'forest';
+
+const themeOptions: { id: ThemeOption; name: string; colors: { bg: string; accent: string; card: string } }[] = [
+  { id: 'dark', name: 'Dark', colors: { bg: '#0C0A09', accent: '#FF7B4A', card: '#1C1917' } },
+  { id: 'light', name: 'Light', colors: { bg: '#FAFAFA', accent: '#FF7B4A', card: '#FFFFFF' } },
+  { id: 'sunset', name: 'Sunset', colors: { bg: '#1A1025', accent: '#FF6B9D', card: '#2D1B3D' } },
+  { id: 'ocean', name: 'Ocean', colors: { bg: '#0A1628', accent: '#00D4FF', card: '#152238' } },
+  { id: 'forest', name: 'Forest', colors: { bg: '#0D1A0F', accent: '#4ADE80', card: '#1A2F1C' } },
+];
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -50,6 +64,8 @@ export default function SettingsScreen() {
     joinMethod: 'invite' as 'invite' | 'username',
     canMessage: 'circles' as 'circles' | 'mutual' | 'nobody',
   });
+
+  const [selectedTheme, setSelectedTheme] = useState<ThemeOption>('dark');
 
   const handleBack = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -247,6 +263,87 @@ export default function SettingsScreen() {
     );
   }
 
+  // Appearance Section
+  if (section === 'appearance') {
+    return (
+      <View className="flex-1 bg-tribes-bg">
+        <SafeAreaView edges={['top']} className="flex-1">
+          <View className="flex-row items-center px-4 py-3 border-b border-tribes-border">
+            <Pressable onPress={handleBack} className="mr-4">
+              <ArrowLeft size={24} color="#fff" />
+            </Pressable>
+            <Text className="text-white font-semibold text-lg">Appearance</Text>
+          </View>
+
+          <ScrollView className="flex-1 px-4 py-6">
+            <Text className="text-tribes-muted text-sm mb-4">Choose a theme</Text>
+
+            <View style={{ gap: 12 }}>
+              {themeOptions.map((theme) => {
+                const isSelected = selectedTheme === theme.id;
+                return (
+                  <Pressable
+                    key={theme.id}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                      setSelectedTheme(theme.id);
+                    }}
+                    className={`flex-row items-center p-4 rounded-2xl border ${
+                      isSelected ? 'border-tribes-accent' : 'border-tribes-border'
+                    }`}
+                    style={{ backgroundColor: theme.colors.bg }}
+                  >
+                    {/* Theme preview */}
+                    <View
+                      className="w-14 h-14 rounded-xl mr-4 items-center justify-center"
+                      style={{ backgroundColor: theme.colors.card }}
+                    >
+                      {theme.id === 'light' ? (
+                        <Sun size={24} color={theme.colors.accent} />
+                      ) : (
+                        <Moon size={24} color={theme.colors.accent} />
+                      )}
+                    </View>
+
+                    <View className="flex-1">
+                      <Text style={{ color: theme.id === 'light' ? '#1C1917' : '#fff', fontWeight: '600' }}>
+                        {theme.name}
+                      </Text>
+                      <View className="flex-row mt-2" style={{ gap: 6 }}>
+                        <View
+                          className="w-6 h-6 rounded-full"
+                          style={{ backgroundColor: theme.colors.bg, borderWidth: 1, borderColor: theme.colors.accent }}
+                        />
+                        <View
+                          className="w-6 h-6 rounded-full"
+                          style={{ backgroundColor: theme.colors.card }}
+                        />
+                        <View
+                          className="w-6 h-6 rounded-full"
+                          style={{ backgroundColor: theme.colors.accent }}
+                        />
+                      </View>
+                    </View>
+
+                    {isSelected && (
+                      <View className="w-8 h-8 rounded-full bg-tribes-accent items-center justify-center">
+                        <Check size={18} color="#fff" />
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Text className="text-tribes-muted text-sm mt-6 text-center">
+              Theme changes will apply across the app
+            </Text>
+          </ScrollView>
+        </SafeAreaView>
+      </View>
+    );
+  }
+
   // Privacy Section
   if (section === 'privacy') {
     return (
@@ -389,6 +486,11 @@ export default function SettingsScreen() {
 
         <ScrollView className="flex-1 px-4 py-6">
           {[
+            {
+              icon: Palette,
+              label: 'Appearance',
+              section: 'appearance' as const,
+            },
             {
               icon: Bell,
               label: 'Notifications',

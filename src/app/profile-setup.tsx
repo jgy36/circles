@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -19,15 +19,19 @@ import Animated, {
   FadeInUp,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { Camera, Check, User } from 'lucide-react-native';
+import { Camera, Check, User, ArrowLeft } from 'lucide-react-native';
 import { useAppStore } from '@/lib/store';
 import { mockCurrentUser, vibeOptions } from '@/lib/mock-data';
 
 export default function ProfileSetupScreen() {
   const router = useRouter();
+  const currentUser = useAppStore((s) => s.currentUser);
   const setCurrentUser = useAppStore((s) => s.setCurrentUser);
   const setAuthenticated = useAppStore((s) => s.setAuthenticated);
   const setOnboarded = useAppStore((s) => s.setOnboarded);
+
+  // Determine if this is edit mode (existing user)
+  const isEditMode = !!currentUser;
 
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState('');
@@ -38,6 +42,21 @@ export default function ProfileSetupScreen() {
   } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [step, setStep] = useState<'profile' | 'vibe'>('profile');
+
+  // Pre-fill existing user data when in edit mode
+  useEffect(() => {
+    if (currentUser) {
+      setAvatarUri(currentUser.avatarUrl || null);
+      setDisplayName(currentUser.displayName || '');
+      setUsername(currentUser.username || '');
+      if (currentUser.vibeStatus) {
+        setSelectedVibe({
+          emoji: currentUser.vibeStatus.emoji,
+          text: currentUser.vibeStatus.text,
+        });
+      }
+    }
+  }, []);
 
   const pickImage = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -66,12 +85,13 @@ export default function ProfileSetupScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setIsLoading(true);
 
-    // Create user profile
+    // Create/update user profile
+    const baseUser = currentUser || mockCurrentUser;
     const user = {
-      ...mockCurrentUser,
+      ...baseUser,
       displayName,
       username,
-      avatarUrl: avatarUri || mockCurrentUser.avatarUrl,
+      avatarUrl: avatarUri || baseUser.avatarUrl,
       vibeStatus: selectedVibe
         ? { ...selectedVibe, updatedAt: new Date() }
         : null,
@@ -79,9 +99,15 @@ export default function ProfileSetupScreen() {
 
     setTimeout(() => {
       setCurrentUser(user);
-      setAuthenticated(true);
-      setOnboarded(true);
-      router.replace('/(tabs)');
+      if (!isEditMode) {
+        setAuthenticated(true);
+        setOnboarded(true);
+      }
+      if (isEditMode) {
+        router.back();
+      } else {
+        router.replace('/(tabs)');
+      }
     }, 500);
   };
 
@@ -104,14 +130,22 @@ export default function ProfileSetupScreen() {
           }}
         />
         <SafeAreaView className="flex-1">
+          {isEditMode && (
+            <View className="flex-row items-center px-4 py-3">
+              <Pressable onPress={() => router.back()} className="mr-4">
+                <ArrowLeft size={24} color="#fff" />
+              </Pressable>
+              <Text className="text-white font-semibold text-lg">Edit Profile</Text>
+            </View>
+          )}
           <View className="flex-1 px-6 pt-8">
             {/* Header */}
             <Animated.View entering={FadeInDown.delay(100).duration(600)}>
               <Text className="text-3xl font-bold text-white mb-2">
-                What's your vibe?
+                {isEditMode ? 'Update your vibe' : "What's your vibe?"}
               </Text>
               <Text className="text-base text-tribes-muted">
-                Let your circle know how you're feeling (optional)
+                Let your circle know how you're feeling {isEditMode ? '' : '(optional)'}
               </Text>
             </Animated.View>
 
@@ -149,19 +183,21 @@ export default function ProfileSetupScreen() {
                 className="bg-tribes-accent py-4 rounded-2xl items-center"
               >
                 <Text className="text-lg font-semibold text-white">
-                  {isLoading ? 'Setting up...' : "Let's go!"}
+                  {isLoading ? 'Saving...' : isEditMode ? 'Save Changes' : "Let's go!"}
                 </Text>
               </Pressable>
 
-              <Pressable
-                onPress={() => {
-                  setSelectedVibe(null);
-                  handleFinish();
-                }}
-                className="py-4 items-center"
-              >
-                <Text className="text-tribes-muted">Skip for now</Text>
-              </Pressable>
+              {!isEditMode && (
+                <Pressable
+                  onPress={() => {
+                    setSelectedVibe(null);
+                    handleFinish();
+                  }}
+                  className="py-4 items-center"
+                >
+                  <Text className="text-tribes-muted">Skip for now</Text>
+                </Pressable>
+              )}
             </View>
           </View>
         </SafeAreaView>
@@ -176,23 +212,31 @@ export default function ProfileSetupScreen() {
         style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 300 }}
       />
       <SafeAreaView className="flex-1">
+        {isEditMode && (
+          <View className="flex-row items-center px-4 py-3">
+            <Pressable onPress={() => router.back()} className="mr-4">
+              <ArrowLeft size={24} color="#fff" />
+            </Pressable>
+            <Text className="text-white font-semibold text-lg">Edit Profile</Text>
+          </View>
+        )}
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           className="flex-1"
         >
           <ScrollView
             className="flex-1"
-            contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 32 }}
+            contentContainerStyle={{ paddingHorizontal: 24, paddingTop: isEditMode ? 16 : 32 }}
             keyboardShouldPersistTaps="handled"
           >
             <Pressable onPress={Keyboard.dismiss}>
               {/* Header */}
               <Animated.View entering={FadeInDown.delay(100).duration(600)}>
                 <Text className="text-3xl font-bold text-white mb-2">
-                  Set up your profile
+                  {isEditMode ? 'Edit your profile' : 'Set up your profile'}
                 </Text>
                 <Text className="text-base text-tribes-muted">
-                  This is how your friends will see you
+                  {isEditMode ? 'Update your name, username, or photo' : 'This is how your friends will see you'}
                 </Text>
               </Animated.View>
 
@@ -273,7 +317,7 @@ export default function ProfileSetupScreen() {
                   isProfileValid ? 'text-white' : 'text-tribes-muted'
                 }`}
               >
-                Continue
+                {isEditMode ? 'Next' : 'Continue'}
               </Text>
             </Pressable>
           </Animated.View>
