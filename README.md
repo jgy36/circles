@@ -1,4 +1,4 @@
-# Tribes - Private Circle-Based Social App
+# Circlez - Private Circle-Based Social App
 
 A private, circle-based social app where users share content only within small friend groups (15-30 people max per circle). No public profiles - you can only see content from people in your shared circles.
 
@@ -15,6 +15,58 @@ A private, circle-based social app where users share content only within small f
 - **Maps**: react-native-maps
 
 ## Features
+
+### Premium Subscription ($5/month)
+- Unlock premium features with RevenueCat integration
+- Premium features include:
+  - AI Recap (highlight reel video + group stats after events)
+  - HD Downloads from Event Albums
+  - Unlimited photos in Event Albums (free limited to 20)
+  - Custom event theme colors
+  - Itinerary edit history
+  - Downloadable Event Posters
+
+### Event Mode (NEW)
+- Start events for any circle (trips, parties, hangouts)
+- Active event banner appears on home feed
+- Only one active event per circle at a time
+
+#### Event Timeline
+- Shared photo/video stream for all event posts
+- Chronological timeline with time markers
+- Add photos/videos with captions
+- React to posts with emojis
+
+#### Event Map
+- Real-time participant locations
+- Drop pins with labels ("We're here", "On the way")
+- Different marker styles for location vs on-the-way pins
+
+#### Event Itinerary & Chat
+- Collaborative schedule/plan
+- Add, edit, reorder itinerary items
+- Items show: title, time, location, status
+- Auto-advance status based on time
+- Event group chat integrated
+
+#### Event Roles (after event ends)
+- 📸 Photographer — most photos
+- 🎥 Cameraman — most videos
+- 😂 MVP — most reactions received
+- 🕺 Energy — most posts in first 2 hours
+- 💤 Ghost — no posts during event
+
+#### AI Recap (Premium)
+- Highlight reel video
+- Best photos grid
+- Group stats cards
+- Shareable recap
+
+#### Event Album
+- All photos/videos from event
+- Filter by person
+- Download to camera roll
+- Free: 20 photos, Premium: unlimited
 
 ### Authentication & Onboarding
 - Phone number authentication flow
@@ -117,9 +169,15 @@ src/
     settings.tsx         # Settings screens (with appearance)
     circle-members.tsx   # Circle members modal
     notifications.tsx    # Notifications screen
+    start-event.tsx      # Start new event screen
+    event-mode.tsx       # Event Mode main screen with tabs
+    event-roles.tsx      # Event roles display after ending
+    event-recap.tsx      # AI Recap screen (premium)
+    event-album.tsx      # Event photo album
+    past-events.tsx      # Past events list
     (tabs)/
       _layout.tsx        # Tab navigation layout
-      index.tsx          # Home feed
+      index.tsx          # Home feed (with event banner)
       map.tsx            # Map view (with user pin)
       create.tsx         # Post/Story creation
       circles.tsx        # Circles & crews list (color-coded)
@@ -128,10 +186,16 @@ src/
     CircleSelector.tsx   # Dropdown circle picker
     PostCard.tsx         # Feed post component (improved reactions)
     StoryAvatar.tsx      # Story avatar with ring
+    PaywallModal.tsx     # Premium subscription paywall
+    event/
+      EventTimeline.tsx  # Event timeline/feed tab
+      EventMap.tsx       # Event map tab
+      EventItinerary.tsx # Event itinerary & chat tab
   lib/
-    store.ts             # Zustand store
+    store.ts             # Zustand store (with events & subscription)
     mock-data.ts         # Mock data for development
     cn.ts                # ClassName utility
+    theme-context.tsx    # Theme provider
 ```
 
 ## Color Palette
@@ -173,24 +237,23 @@ The app currently uses mock data for demonstration. The mock data includes:
 
 ## Recent Updates
 
+- **Premium Subscription System**: $5/month subscription with paywall modal
+- **Event Mode**: Full event system with timeline, map, itinerary, and chat
+- **Event Roles**: Fun roles assigned when events end (Photographer, Cameraman, MVP, Energy, Ghost)
+- **AI Recap**: Premium feature with highlight reel and stats
+- **Event Album**: Photo gallery with filtering and downloads
+- **Start Event**: Launch events from home feed for any circle
+- **Active Event Banner**: Shows on home feed when circle has active event
 - **No Self-Reactions**: You can no longer react to your own posts
 - **Preferred Emoji Display**: The reaction button shows your preferred emoji instead of a plus icon
 - **Auto-Zoom on Map**: Tapping "See on Map" from a user profile automatically zooms to their location
 - **Map Button Spacing**: Better spacing between the Message/Profile buttons and the tab bar on map
-- **Global Theme Support**: Theme selection in Settings now applies to ALL screens in the app (home feed, messages, map, profiles, create, chat, comments, notifications, circle members, etc.)
-- **See Who Reacted**: Tap reaction counts on posts to see Instagram-style modal showing all users who reacted with their avatars, names, and emoji used
-- Profile screen: Larger background picture, 3 compact action buttons
-- Edit profile: Pre-fills existing user data
-- Create screen: Redesigned with story audience options
-- Posts/Stories: Now actually save to feed and profile
-- Messages: Color-coded by type (Circles/Crews/DMs)
-- Map: Shows current user's pin with green styling
-- Notifications: New dedicated screen with grouped notifications
-- Reactions: Improved picker with grid layout and animations
-- Settings: Added appearance/theme selection
+- **Global Theme Support**: Theme selection in Settings now applies to ALL screens in the app
+- **See Who Reacted**: Tap reaction counts on posts to see Instagram-style modal showing all users who reacted
 
 ## Future Enhancements
 
+- RevenueCat integration for real payments
 - Supabase integration for real backend
 - Real-time updates with subscriptions
 - Push notifications

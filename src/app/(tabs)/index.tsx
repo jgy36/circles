@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import { Bell, Users } from 'lucide-react-native';
+import { Bell, Users, Sparkles, ChevronRight, Plus } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useAppStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme-context';
@@ -36,6 +36,19 @@ export default function HomeScreen() {
   const circles = useAppStore((s) => s.circles);
   const crews = useAppStore((s) => s.crews);
   const selectedCircleId = useAppStore((s) => s.selectedCircleId);
+  const getActiveEventForCircle = useAppStore((s) => s.getActiveEventForCircle);
+
+  // Get active event for selected circle
+  const activeEvent = useMemo(() => {
+    if (!selectedCircleId) return null;
+    return getActiveEventForCircle(selectedCircleId);
+  }, [selectedCircleId, getActiveEventForCircle]);
+
+  // Get selected circle info
+  const selectedCircle = useMemo(() => {
+    if (!selectedCircleId) return null;
+    return circles.find((c) => c.id === selectedCircleId);
+  }, [selectedCircleId, circles]);
 
   // Filter posts based on selected circle
   const filteredPosts = useMemo(() => {
@@ -176,6 +189,60 @@ export default function HomeScreen() {
   const renderHeader = useCallback(
     () => (
       <View>
+        {/* Active Event Banner */}
+        {activeEvent && (
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              router.push(`/event-mode?eventId=${activeEvent.id}`);
+            }}
+            className="mx-4 mt-3 rounded-2xl p-4 flex-row items-center"
+            style={{ backgroundColor: `${colors.accent}20` }}
+          >
+            <View
+              className="w-12 h-12 rounded-full items-center justify-center mr-4"
+              style={{ backgroundColor: colors.accent }}
+            >
+              <Sparkles size={24} color="#fff" />
+            </View>
+            <View className="flex-1">
+              <View className="flex-row items-center">
+                <View
+                  className="w-2 h-2 rounded-full mr-2"
+                  style={{ backgroundColor: '#4ADE80' }}
+                />
+                <Text className="font-bold" style={{ color: colors.accent }}>
+                  Event Active
+                </Text>
+              </View>
+              <Text className="font-semibold mt-0.5" style={{ color: colors.text }}>
+                {activeEvent.title}
+              </Text>
+              <Text className="text-sm" style={{ color: colors.muted }}>
+                {activeEvent.participants.length} people • {activeEvent.posts.length} posts
+              </Text>
+            </View>
+            <ChevronRight size={24} color={colors.accent} />
+          </Pressable>
+        )}
+
+        {/* Start Event Button (when no active event) */}
+        {!activeEvent && selectedCircle && (
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              router.push(`/start-event?circleId=${selectedCircleId}`);
+            }}
+            className="mx-4 mt-3 rounded-2xl p-3 flex-row items-center justify-center"
+            style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}
+          >
+            <Plus size={18} color={colors.accent} />
+            <Text className="font-medium ml-2" style={{ color: colors.accent }}>
+              Start Event
+            </Text>
+          </Pressable>
+        )}
+
         {/* Stories Bar */}
         <ScrollView
           horizontal
@@ -341,7 +408,7 @@ export default function HomeScreen() {
         <View className="h-px" style={{ backgroundColor: colors.border }} />
       </View>
     ),
-    [currentUser, storyItems, handleOpenStory, router, colors]
+    [currentUser, storyItems, handleOpenStory, router, colors, activeEvent, selectedCircle, selectedCircleId]
   );
 
   const renderPost = useCallback(

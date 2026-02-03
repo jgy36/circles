@@ -124,12 +124,91 @@ export type Chat = {
   unreadCount: number;
 };
 
+// Subscription Types
+export type Subscription = {
+  userId: string;
+  isActive: boolean;
+  expiresAt: Date | null;
+};
+
+// Event Types
+export type EventRole = {
+  userId: string;
+  user: User;
+  role: 'photographer' | 'cameraman' | 'mvp' | 'energy' | 'ghost';
+  roleEmoji: string;
+  roleTitle: string;
+  stat?: string;
+};
+
+export type ItineraryItem = {
+  id: string;
+  title: string;
+  scheduledTime: Date;
+  location?: string;
+  status: 'upcoming' | 'active' | 'done';
+  createdBy: string;
+  updatedBy?: string;
+  updatedAt?: Date;
+};
+
+export type EventPost = {
+  id: string;
+  userId: string;
+  user: User;
+  eventId: string;
+  mediaUrl: string;
+  mediaType: 'image' | 'video';
+  caption?: string;
+  location?: string;
+  reactions: Reaction[];
+  createdAt: Date;
+};
+
+export type EventPin = {
+  id: string;
+  userId: string;
+  user: User;
+  eventId: string;
+  latitude: number;
+  longitude: number;
+  label: string;
+  type: 'location' | 'ontheway';
+  createdAt: Date;
+};
+
+export type CircleEvent = {
+  id: string;
+  circleId: string;
+  circle: Circle;
+  title: string;
+  description?: string;
+  creatorId: string;
+  creator: User;
+  status: 'active' | 'ended' | 'archived';
+  participants: User[];
+  posts: EventPost[];
+  pins: EventPin[];
+  itinerary: ItineraryItem[];
+  messages: Message[];
+  roles?: EventRole[];
+  recapGenerated: boolean;
+  recapVideoUrl?: string;
+  themeColor?: string;
+  backgroundImageUrl?: string;
+  createdAt: Date;
+  endedAt?: Date;
+};
+
 // Store State
 interface AppState {
   // Auth
   isAuthenticated: boolean;
   isOnboarded: boolean;
   currentUser: User | null;
+
+  // Subscription
+  subscription: Subscription | null;
 
   // Circles & Crews
   circles: Circle[];
@@ -143,7 +222,10 @@ interface AppState {
   // Chats
   chats: Chat[];
 
-  // Actions
+  // Events
+  events: CircleEvent[];
+
+  // Auth Actions
   setAuthenticated: (value: boolean) => void;
   setOnboarded: (value: boolean) => void;
   setCurrentUser: (user: User | null) => void;
@@ -153,6 +235,28 @@ interface AppState {
   setPosts: (posts: Post[]) => void;
   setStories: (stories: Story[]) => void;
   setChats: (chats: Chat[]) => void;
+
+  // Subscription Actions
+  setSubscription: (subscription: Subscription | null) => void;
+  isPremium: () => boolean;
+
+  // Event Actions
+  setEvents: (events: CircleEvent[]) => void;
+  createEvent: (circleId: string, title: string, description?: string) => CircleEvent | null;
+  endEvent: (eventId: string) => void;
+  joinEvent: (eventId: string) => void;
+  leaveEvent: (eventId: string) => void;
+  getActiveEventForCircle: (circleId: string) => CircleEvent | null;
+  addEventPost: (eventId: string, mediaUrl: string, mediaType: 'image' | 'video', caption?: string, location?: string) => void;
+  addEventReaction: (eventId: string, postId: string, emoji: string) => void;
+  removeEventReaction: (eventId: string, postId: string) => void;
+  addEventPin: (eventId: string, latitude: number, longitude: number, label: string, type: 'location' | 'ontheway') => void;
+  removeEventPin: (eventId: string, pinId: string) => void;
+  addItineraryItem: (eventId: string, title: string, scheduledTime: Date, location?: string) => void;
+  updateItineraryItem: (eventId: string, itemId: string, updates: Partial<ItineraryItem>) => void;
+  deleteItineraryItem: (eventId: string, itemId: string) => void;
+  sendEventMessage: (eventId: string, text: string) => void;
+  computeEventRoles: (eventId: string) => EventRole[];
 
   // Post Actions
   addReaction: (postId: string, emoji: string) => void;
@@ -179,12 +283,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   isAuthenticated: false,
   isOnboarded: false,
   currentUser: null,
+  subscription: null,
   circles: [],
   crews: [],
   selectedCircleId: null,
   posts: [],
   stories: [],
   chats: [],
+  events: [],
 
   // Auth actions
   setAuthenticated: (value) => {
@@ -215,6 +321,418 @@ export const useAppStore = create<AppState>((set, get) => ({
   setPosts: (posts) => set({ posts }),
   setStories: (stories) => set({ stories }),
   setChats: (chats) => set({ chats }),
+
+  // Subscription actions
+  setSubscription: (subscription) => {
+    set({ subscription });
+    if (subscription) {
+      AsyncStorage.setItem('subscription', JSON.stringify(subscription));
+    } else {
+      AsyncStorage.removeItem('subscription');
+    }
+  },
+
+  isPremium: () => {
+    const { subscription } = get();
+    if (!subscription) return false;
+    if (!subscription.isActive) return false;
+    if (subscription.expiresAt && new Date(subscription.expiresAt) < new Date()) return false;
+    return true;
+  },
+
+  // Event actions
+  setEvents: (events) => set({ events }),
+
+  createEvent: (circleId, title, description) => {
+    const { events, circles, currentUser } = get();
+    if (!currentUser) return null;
+
+    const circle = circles.find((c) => c.id === circleId);
+    if (!circle) return null;
+
+    // Check if there's already an active event for this circle
+    const existingActive = events.find((e) => e.circleId === circleId && e.status === 'active');
+    if (existingActive) return null;
+
+    const newEvent: CircleEvent = {
+      id: `event-${Date.now()}`,
+      circleId,
+      circle,
+      title,
+      description,
+      creatorId: currentUser.id,
+      creator: currentUser,
+      status: 'active',
+      participants: [currentUser],
+      posts: [],
+      pins: [],
+      itinerary: [],
+      messages: [],
+      recapGenerated: false,
+      createdAt: new Date(),
+    };
+
+    set({ events: [...events, newEvent] });
+    return newEvent;
+  },
+
+  endEvent: (eventId) => {
+    const { events } = get();
+    set({
+      events: events.map((event) => {
+        if (event.id !== eventId) return event;
+        const roles = get().computeEventRoles(eventId);
+        return {
+          ...event,
+          status: 'ended' as const,
+          endedAt: new Date(),
+          roles,
+        };
+      }),
+    });
+  },
+
+  joinEvent: (eventId) => {
+    const { events, currentUser } = get();
+    if (!currentUser) return;
+
+    set({
+      events: events.map((event) => {
+        if (event.id !== eventId) return event;
+        if (event.participants.some((p) => p.id === currentUser.id)) return event;
+        return {
+          ...event,
+          participants: [...event.participants, currentUser],
+        };
+      }),
+    });
+  },
+
+  leaveEvent: (eventId) => {
+    const { events, currentUser } = get();
+    if (!currentUser) return;
+
+    set({
+      events: events.map((event) => {
+        if (event.id !== eventId) return event;
+        return {
+          ...event,
+          participants: event.participants.filter((p) => p.id !== currentUser.id),
+        };
+      }),
+    });
+  },
+
+  getActiveEventForCircle: (circleId) => {
+    const { events } = get();
+    return events.find((e) => e.circleId === circleId && e.status === 'active') || null;
+  },
+
+  addEventPost: (eventId, mediaUrl, mediaType, caption, location) => {
+    const { events, currentUser } = get();
+    if (!currentUser) return;
+
+    const newPost: EventPost = {
+      id: `event-post-${Date.now()}`,
+      userId: currentUser.id,
+      user: currentUser,
+      eventId,
+      mediaUrl,
+      mediaType,
+      caption,
+      location,
+      reactions: [],
+      createdAt: new Date(),
+    };
+
+    set({
+      events: events.map((event) => {
+        if (event.id !== eventId) return event;
+        return {
+          ...event,
+          posts: [...event.posts, newPost],
+        };
+      }),
+    });
+  },
+
+  addEventReaction: (eventId, postId, emoji) => {
+    const { events, currentUser } = get();
+    if (!currentUser) return;
+
+    set({
+      events: events.map((event) => {
+        if (event.id !== eventId) return event;
+        return {
+          ...event,
+          posts: event.posts.map((post) => {
+            if (post.id !== postId) return post;
+            const filteredReactions = post.reactions.filter((r) => r.userId !== currentUser.id);
+            return {
+              ...post,
+              reactions: [...filteredReactions, { userId: currentUser.id, emoji, createdAt: new Date() }],
+            };
+          }),
+        };
+      }),
+    });
+  },
+
+  removeEventReaction: (eventId, postId) => {
+    const { events, currentUser } = get();
+    if (!currentUser) return;
+
+    set({
+      events: events.map((event) => {
+        if (event.id !== eventId) return event;
+        return {
+          ...event,
+          posts: event.posts.map((post) => {
+            if (post.id !== postId) return post;
+            return {
+              ...post,
+              reactions: post.reactions.filter((r) => r.userId !== currentUser.id),
+            };
+          }),
+        };
+      }),
+    });
+  },
+
+  addEventPin: (eventId, latitude, longitude, label, type) => {
+    const { events, currentUser } = get();
+    if (!currentUser) return;
+
+    const newPin: EventPin = {
+      id: `pin-${Date.now()}`,
+      userId: currentUser.id,
+      user: currentUser,
+      eventId,
+      latitude,
+      longitude,
+      label,
+      type,
+      createdAt: new Date(),
+    };
+
+    set({
+      events: events.map((event) => {
+        if (event.id !== eventId) return event;
+        return {
+          ...event,
+          pins: [...event.pins, newPin],
+        };
+      }),
+    });
+  },
+
+  removeEventPin: (eventId, pinId) => {
+    const { events } = get();
+    set({
+      events: events.map((event) => {
+        if (event.id !== eventId) return event;
+        return {
+          ...event,
+          pins: event.pins.filter((p) => p.id !== pinId),
+        };
+      }),
+    });
+  },
+
+  addItineraryItem: (eventId, title, scheduledTime, location) => {
+    const { events, currentUser } = get();
+    if (!currentUser) return;
+
+    const newItem: ItineraryItem = {
+      id: `itinerary-${Date.now()}`,
+      title,
+      scheduledTime,
+      location,
+      status: 'upcoming',
+      createdBy: currentUser.id,
+    };
+
+    set({
+      events: events.map((event) => {
+        if (event.id !== eventId) return event;
+        return {
+          ...event,
+          itinerary: [...event.itinerary, newItem].sort(
+            (a, b) => new Date(a.scheduledTime).getTime() - new Date(b.scheduledTime).getTime()
+          ),
+        };
+      }),
+    });
+  },
+
+  updateItineraryItem: (eventId, itemId, updates) => {
+    const { events, currentUser } = get();
+    if (!currentUser) return;
+
+    set({
+      events: events.map((event) => {
+        if (event.id !== eventId) return event;
+        return {
+          ...event,
+          itinerary: event.itinerary.map((item) => {
+            if (item.id !== itemId) return item;
+            return {
+              ...item,
+              ...updates,
+              updatedBy: currentUser.id,
+              updatedAt: new Date(),
+            };
+          }),
+        };
+      }),
+    });
+  },
+
+  deleteItineraryItem: (eventId, itemId) => {
+    const { events } = get();
+    set({
+      events: events.map((event) => {
+        if (event.id !== eventId) return event;
+        return {
+          ...event,
+          itinerary: event.itinerary.filter((item) => item.id !== itemId),
+        };
+      }),
+    });
+  },
+
+  sendEventMessage: (eventId, text) => {
+    const { events, currentUser } = get();
+    if (!currentUser) return;
+
+    const newMessage: Message = {
+      id: `event-msg-${Date.now()}`,
+      senderId: currentUser.id,
+      sender: currentUser,
+      text,
+      createdAt: new Date(),
+      readBy: [currentUser.id],
+    };
+
+    set({
+      events: events.map((event) => {
+        if (event.id !== eventId) return event;
+        return {
+          ...event,
+          messages: [...event.messages, newMessage],
+        };
+      }),
+    });
+  },
+
+  computeEventRoles: (eventId) => {
+    const { events } = get();
+    const event = events.find((e) => e.id === eventId);
+    if (!event) return [];
+
+    const roles: EventRole[] = [];
+    const eventStart = new Date(event.createdAt);
+    const twoHoursAfterStart = new Date(eventStart.getTime() + 2 * 60 * 60 * 1000);
+
+    // Count photos and videos per user
+    const photoCount: Record<string, number> = {};
+    const videoCount: Record<string, number> = {};
+    const reactionCount: Record<string, number> = {};
+    const earlyPostCount: Record<string, number> = {};
+    const posters = new Set<string>();
+
+    event.posts.forEach((post) => {
+      posters.add(post.userId);
+      if (post.mediaType === 'image') {
+        photoCount[post.userId] = (photoCount[post.userId] || 0) + 1;
+      } else {
+        videoCount[post.userId] = (videoCount[post.userId] || 0) + 1;
+      }
+      reactionCount[post.userId] = (reactionCount[post.userId] || 0) + post.reactions.length;
+      if (new Date(post.createdAt) <= twoHoursAfterStart) {
+        earlyPostCount[post.userId] = (earlyPostCount[post.userId] || 0) + 1;
+      }
+    });
+
+    // Find photographer (most photos)
+    const photographerEntry = Object.entries(photoCount).sort((a, b) => b[1] - a[1])[0];
+    if (photographerEntry && photographerEntry[1] > 0) {
+      const user = event.participants.find((p) => p.id === photographerEntry[0]);
+      if (user) {
+        roles.push({
+          userId: user.id,
+          user,
+          role: 'photographer',
+          roleEmoji: '📸',
+          roleTitle: 'Photographer',
+          stat: `${photographerEntry[1]} photos`,
+        });
+      }
+    }
+
+    // Find cameraman (most videos)
+    const cameramanEntry = Object.entries(videoCount).sort((a, b) => b[1] - a[1])[0];
+    if (cameramanEntry && cameramanEntry[1] > 0) {
+      const user = event.participants.find((p) => p.id === cameramanEntry[0]);
+      if (user) {
+        roles.push({
+          userId: user.id,
+          user,
+          role: 'cameraman',
+          roleEmoji: '🎥',
+          roleTitle: 'Cameraman',
+          stat: `${cameramanEntry[1]} videos`,
+        });
+      }
+    }
+
+    // Find MVP (most reactions)
+    const mvpEntry = Object.entries(reactionCount).sort((a, b) => b[1] - a[1])[0];
+    if (mvpEntry && mvpEntry[1] > 0) {
+      const user = event.participants.find((p) => p.id === mvpEntry[0]);
+      if (user) {
+        roles.push({
+          userId: user.id,
+          user,
+          role: 'mvp',
+          roleEmoji: '😂',
+          roleTitle: 'MVP',
+          stat: `${mvpEntry[1]} reactions`,
+        });
+      }
+    }
+
+    // Find energy (most posts in first 2 hours)
+    const energyEntry = Object.entries(earlyPostCount).sort((a, b) => b[1] - a[1])[0];
+    if (energyEntry && energyEntry[1] > 0) {
+      const user = event.participants.find((p) => p.id === energyEntry[0]);
+      if (user) {
+        roles.push({
+          userId: user.id,
+          user,
+          role: 'energy',
+          roleEmoji: '🕺',
+          roleTitle: 'Energy',
+          stat: `${energyEntry[1]} early posts`,
+        });
+      }
+    }
+
+    // Find ghosts (participants who posted nothing)
+    event.participants.forEach((participant) => {
+      if (!posters.has(participant.id)) {
+        roles.push({
+          userId: participant.id,
+          user: participant,
+          role: 'ghost',
+          roleEmoji: '💤',
+          roleTitle: 'Ghost',
+        });
+      }
+    });
+
+    return roles;
+  },
 
   // Post reactions
   addReaction: (postId, emoji) => {
