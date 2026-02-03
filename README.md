@@ -173,6 +173,10 @@ The app currently uses mock data for demonstration. The mock data includes:
 
 ## Recent Updates
 
+- **No Self-Reactions**: You can no longer react to your own posts
+- **Preferred Emoji Display**: The reaction button shows your preferred emoji instead of a plus icon
+- **Auto-Zoom on Map**: Tapping "See on Map" from a user profile automatically zooms to their location
+- **Map Button Spacing**: Better spacing between the Message/Profile buttons and the tab bar on map
 - **Global Theme Support**: Theme selection in Settings now applies to ALL screens in the app (home feed, messages, map, profiles, create, chat, comments, notifications, circle members, etc.)
 - **See Who Reacted**: Tap reaction counts on posts to see Instagram-style modal showing all users who reacted with their avatars, names, and emoji used
 - Profile screen: Larger background picture, 3 compact action buttons

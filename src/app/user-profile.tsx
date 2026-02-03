@@ -50,7 +50,7 @@ export default function UserProfileScreen() {
 
   const handleSeeOnMap = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    router.push('/(tabs)/map');
+    router.push(`/(tabs)/map?focusUserId=${userId}`);
   };
 
   const handleOpenCircle = (circleId: string) => {

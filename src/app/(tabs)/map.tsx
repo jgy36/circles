@@ -1,9 +1,9 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { View, Text, Pressable, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import * as Haptics from 'expo-haptics';
 import { MapPin, MessageCircle, Zap, X, Navigation } from 'lucide-react-native';
@@ -14,6 +14,7 @@ import { getTimeAgo } from '@/lib/mock-data';
 export default function MapScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { focusUserId } = useLocalSearchParams<{ focusUserId?: string }>();
   const mapRef = useRef<MapView>(null);
   const bottomSheetRef = useRef<BottomSheet>(null);
 
@@ -40,6 +41,29 @@ export default function MapScreen() {
 
     return Array.from(userMap.values());
   }, [circles, currentUser?.id]);
+
+  // Auto-zoom to focused user when coming from "See on Map"
+  useEffect(() => {
+    if (focusUserId && usersWithLocation.length > 0) {
+      const focusedUser = usersWithLocation.find((u) => u.id === focusUserId);
+      if (focusedUser?.lastLocation) {
+        // Small delay to ensure map is ready
+        setTimeout(() => {
+          mapRef.current?.animateToRegion(
+            {
+              latitude: focusedUser.lastLocation!.latitude,
+              longitude: focusedUser.lastLocation!.longitude,
+              latitudeDelta: 0.01,
+              longitudeDelta: 0.01,
+            },
+            500
+          );
+          setSelectedUser(focusedUser);
+          bottomSheetRef.current?.snapToIndex(0);
+        }, 300);
+      }
+    }
+  }, [focusUserId, usersWithLocation]);
 
   const handleMarkerPress = (user: (typeof circles)[0]['members'][0]) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -263,7 +287,7 @@ export default function MapScreen() {
               )}
 
               {/* Actions */}
-              <View className="flex-row space-x-3">
+              <View className="flex-row space-x-3 mb-6">
                 <Pressable
                   onPress={handleMessage}
                   className="flex-1 rounded-xl py-3 flex-row items-center justify-center"

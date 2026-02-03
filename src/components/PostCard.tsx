@@ -57,14 +57,20 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
     }, 600);
   }, []);
 
+  // Check if this is the current user's own post
+  const isOwnPost = post.userId === currentUser?.id;
+
   const handleDoubleTap = useCallback(() => {
+    // Don't allow reacting to your own post
+    if (isOwnPost) return;
+
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const defaultEmoji = currentUser?.defaultReactionEmoji || '❤️';
     if (!userReaction) {
       addReaction(post.id, defaultEmoji);
     }
     animateHeart();
-  }, [userReaction, post.id, addReaction, animateHeart, currentUser?.defaultReactionEmoji]);
+  }, [userReaction, post.id, addReaction, animateHeart, currentUser?.defaultReactionEmoji, isOwnPost]);
 
   const doubleTapGesture = Gesture.Tap()
     .numberOfTaps(2)
@@ -82,6 +88,9 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
   }));
 
   const handleReaction = (emoji: string) => {
+    // Don't allow reacting to your own post
+    if (isOwnPost) return;
+
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     // Animate the button
@@ -99,6 +108,9 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
   };
 
   const handleTogglePicker = () => {
+    // Don't show picker for own posts
+    if (isOwnPost) return;
+
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setShowReactionPicker(!showReactionPicker);
   };
@@ -197,26 +209,28 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
       <View className="px-4 py-3">
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center">
-            {/* Reaction button with animation */}
-            <AnimatedPressable
-              onPress={handleTogglePicker}
-              onLongPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                setShowReactionPicker(true);
-              }}
-              style={reactionButtonAnimatedStyle}
-              className="flex-row items-center mr-4"
-            >
-              {userReaction ? (
-                <View className="w-8 h-8 items-center justify-center">
-                  <Text className="text-2xl">{userReaction.emoji}</Text>
-                </View>
-              ) : (
-                <View className="w-8 h-8 items-center justify-center">
-                  <Plus size={26} color={colors.text} />
-                </View>
-              )}
-            </AnimatedPressable>
+            {/* Reaction button with animation - hidden for own posts */}
+            {!isOwnPost && (
+              <AnimatedPressable
+                onPress={handleTogglePicker}
+                onLongPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                  setShowReactionPicker(true);
+                }}
+                style={reactionButtonAnimatedStyle}
+                className="flex-row items-center mr-4"
+              >
+                {userReaction ? (
+                  <View className="w-8 h-8 items-center justify-center">
+                    <Text className="text-2xl">{userReaction.emoji}</Text>
+                  </View>
+                ) : (
+                  <View className="w-8 h-8 items-center justify-center">
+                    <Text className="text-2xl">{currentUser?.defaultReactionEmoji || '❤️'}</Text>
+                  </View>
+                )}
+              </AnimatedPressable>
+            )}
 
             {/* Comment button */}
             <Pressable
