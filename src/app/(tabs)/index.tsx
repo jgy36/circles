@@ -7,6 +7,7 @@ import { Image } from 'expo-image';
 import { Bell, Users } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useAppStore } from '@/lib/store';
+import { useTheme } from '@/lib/theme-context';
 import { CircleSelector } from '@/components/CircleSelector';
 import { StoryAvatar } from '@/components/StoryAvatar';
 import { PostCard } from '@/components/PostCard';
@@ -27,6 +28,7 @@ type StoryItem = {
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
 
   const currentUser = useAppStore((s) => s.currentUser);
   const posts = useAppStore((s) => s.posts);
@@ -195,15 +197,15 @@ export default function HomeScreen() {
                     height: 64,
                     borderRadius: 32,
                     borderWidth: 2,
-                    borderColor: '#292524',
+                    borderColor: colors.border,
                   }}
                   contentFit="cover"
                 />
-                <View className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-tribes-accent items-center justify-center border-2 border-tribes-bg">
+                <View className="absolute bottom-0 right-0 w-6 h-6 rounded-full items-center justify-center border-2" style={{ backgroundColor: colors.accent, borderColor: colors.bg }}>
                   <Text className="text-white text-sm font-bold">+</Text>
                 </View>
               </View>
-              <Text className="text-white text-xs mt-1">Your Story</Text>
+              <Text style={{ color: colors.text }} className="text-xs mt-1">Your Story</Text>
             </Pressable>
           )}
 
@@ -235,7 +237,7 @@ export default function HomeScreen() {
                         borderRadius: 34,
                         padding: 2,
                         borderWidth: 2,
-                        borderColor: item.hasUnviewed ? '#FF7B4A' : '#44403C',
+                        borderColor: item.hasUnviewed ? colors.accent : colors.border,
                       }}
                     >
                       <Image
@@ -249,7 +251,7 @@ export default function HomeScreen() {
                       />
                     </View>
                     {/* Group indicator */}
-                    <View className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-tribes-accent items-center justify-center border-2 border-tribes-bg">
+                    <View className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full items-center justify-center border-2" style={{ backgroundColor: colors.accent, borderColor: colors.bg }}>
                       <Users size={12} color="#fff" />
                     </View>
                     {/* Poster avatar overlay */}
@@ -262,14 +264,14 @@ export default function HomeScreen() {
                             height: 24,
                             borderRadius: 12,
                             borderWidth: 2,
-                            borderColor: '#0C0A09',
+                            borderColor: colors.bg,
                           }}
                           contentFit="cover"
                         />
                       </View>
                     )}
                   </View>
-                  <Text className="text-white text-xs mt-1 max-w-16" numberOfLines={1}>
+                  <Text style={{ color: colors.text }} className="text-xs mt-1 max-w-16" numberOfLines={1}>
                     {item.circleName}
                   </Text>
                 </Pressable>
@@ -291,7 +293,7 @@ export default function HomeScreen() {
                         borderRadius: 34,
                         padding: 2,
                         borderWidth: 2,
-                        borderColor: item.hasUnviewed ? '#00D4FF' : '#44403C',
+                        borderColor: item.hasUnviewed ? '#00D4FF' : colors.border,
                       }}
                     >
                       <Image
@@ -305,7 +307,7 @@ export default function HomeScreen() {
                       />
                     </View>
                     {/* Crew indicator */}
-                    <View className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-cyan-400 items-center justify-center border-2 border-tribes-bg">
+                    <View className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-cyan-400 items-center justify-center border-2" style={{ borderColor: colors.bg }}>
                       <Users size={12} color="#fff" />
                     </View>
                     {/* Poster avatar overlay */}
@@ -318,14 +320,14 @@ export default function HomeScreen() {
                             height: 24,
                             borderRadius: 12,
                             borderWidth: 2,
-                            borderColor: '#0C0A09',
+                            borderColor: colors.bg,
                           }}
                           contentFit="cover"
                         />
                       </View>
                     )}
                   </View>
-                  <Text className="text-white text-xs mt-1 max-w-16" numberOfLines={1}>
+                  <Text style={{ color: colors.text }} className="text-xs mt-1 max-w-16" numberOfLines={1}>
                     {item.crewName}
                   </Text>
                 </Pressable>
@@ -336,10 +338,10 @@ export default function HomeScreen() {
         </ScrollView>
 
         {/* Divider */}
-        <View className="h-px bg-tribes-border" />
+        <View className="h-px" style={{ backgroundColor: colors.border }} />
       </View>
     ),
-    [currentUser, storyItems, handleOpenStory, router]
+    [currentUser, storyItems, handleOpenStory, router, colors]
   );
 
   const renderPost = useCallback(
@@ -350,10 +352,10 @@ export default function HomeScreen() {
   );
 
   return (
-    <View className="flex-1 bg-tribes-bg">
+    <View className="flex-1" style={{ backgroundColor: colors.bg }}>
       <SafeAreaView edges={['top']} className="flex-1">
         {/* Header */}
-        <View className="flex-row items-center justify-between px-4 py-3 border-b border-tribes-border">
+        <View className="flex-row items-center justify-between px-4 py-3 border-b" style={{ borderColor: colors.border }}>
           <CircleSelector />
           <View className="flex-row items-center">
             <Pressable
@@ -361,9 +363,10 @@ export default function HomeScreen() {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 router.push('/notifications');
               }}
-              className="w-10 h-10 rounded-full bg-tribes-card items-center justify-center"
+              className="w-10 h-10 rounded-full items-center justify-center"
+              style={{ backgroundColor: colors.card }}
             >
-              <Bell size={20} color="#fff" />
+              <Bell size={20} color={colors.text} />
             </Pressable>
           </View>
         </View>
@@ -376,8 +379,8 @@ export default function HomeScreen() {
           ListHeaderComponent={renderHeader}
           ListEmptyComponent={
             <View className="flex-1 items-center justify-center py-20">
-              <Text className="text-tribes-muted text-lg">No posts yet</Text>
-              <Text className="text-tribes-muted text-sm mt-2">
+              <Text style={{ color: colors.muted }} className="text-lg">No posts yet</Text>
+              <Text style={{ color: colors.muted }} className="text-sm mt-2">
                 Posts from your circles will appear here
               </Text>
             </View>

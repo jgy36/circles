@@ -3,9 +3,11 @@ import { View, Text, Pressable, ScrollView } from 'react-native';
 import { ChevronDown, Check } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useAppStore } from '@/lib/store';
+import { useTheme } from '@/lib/theme-context';
 
 export function CircleSelector() {
   const [isOpen, setIsOpen] = useState(false);
+  const { colors } = useTheme();
   const circles = useAppStore((s) => s.circles);
   const selectedCircleId = useAppStore((s) => s.selectedCircleId);
   const setSelectedCircleId = useAppStore((s) => s.setSelectedCircleId);
@@ -25,14 +27,15 @@ export function CircleSelector() {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           setIsOpen(!isOpen);
         }}
-        className="flex-row items-center bg-tribes-card border border-tribes-border rounded-full px-4 py-2"
+        className="flex-row items-center rounded-full px-4 py-2"
+        style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}
       >
-        <Text className="text-white font-semibold mr-2">
+        <Text style={{ color: colors.text }} className="font-semibold mr-2">
           {selectedCircle ? selectedCircle.name : 'All Circles'}
         </Text>
         <ChevronDown
           size={18}
-          color="#fff"
+          color={colors.text}
           style={{
             transform: [{ rotate: isOpen ? '180deg' : '0deg' }],
           }}
@@ -41,8 +44,11 @@ export function CircleSelector() {
 
       {isOpen && (
         <View
-          className="absolute top-full left-0 mt-2 bg-tribes-card border border-tribes-border rounded-2xl overflow-hidden"
+          className="absolute top-full left-0 mt-2 rounded-2xl overflow-hidden"
           style={{
+            backgroundColor: colors.card,
+            borderWidth: 1,
+            borderColor: colors.border,
             shadowColor: '#000',
             shadowOffset: { width: 0, height: 4 },
             shadowOpacity: 0.3,
@@ -55,17 +61,19 @@ export function CircleSelector() {
             {/* All Circles option */}
             <Pressable
               onPress={() => handleSelect(null)}
-              className={`flex-row items-center justify-between px-4 py-3 border-b border-tribes-border ${
-                !selectedCircleId ? 'bg-tribes-accent/10' : ''
-              }`}
+              className="flex-row items-center justify-between px-4 py-3 border-b"
+              style={{
+                borderColor: colors.border,
+                backgroundColor: !selectedCircleId ? `${colors.accent}10` : 'transparent',
+              }}
             >
               <Text
-                className={`${!selectedCircleId ? 'text-tribes-accent' : 'text-white'}`}
+                style={{ color: !selectedCircleId ? colors.accent : colors.text }}
               >
                 All Circles
               </Text>
               {!selectedCircleId && (
-                <Check size={18} color="#FF7B4A" />
+                <Check size={18} color={colors.accent} />
               )}
             </Pressable>
 
@@ -74,9 +82,12 @@ export function CircleSelector() {
               <Pressable
                 key={circle.id}
                 onPress={() => handleSelect(circle.id)}
-                className={`flex-row items-center justify-between px-4 py-3 ${
-                  index < circles.length - 1 ? 'border-b border-tribes-border' : ''
-                } ${selectedCircleId === circle.id ? 'bg-tribes-accent/10' : ''}`}
+                className="flex-row items-center justify-between px-4 py-3"
+                style={{
+                  borderBottomWidth: index < circles.length - 1 ? 1 : 0,
+                  borderColor: colors.border,
+                  backgroundColor: selectedCircleId === circle.id ? `${colors.accent}10` : 'transparent',
+                }}
               >
                 <View className="flex-row items-center flex-1">
                   <Text className="text-lg mr-2">
@@ -87,14 +98,14 @@ export function CircleSelector() {
                         : '💼'}
                   </Text>
                   <Text
-                    className={`${selectedCircleId === circle.id ? 'text-tribes-accent' : 'text-white'}`}
+                    style={{ color: selectedCircleId === circle.id ? colors.accent : colors.text }}
                     numberOfLines={1}
                   >
                     {circle.name.replace(/[🔥🎓💼]/g, '').trim()}
                   </Text>
                 </View>
                 {selectedCircleId === circle.id && (
-                  <Check size={18} color="#FF7B4A" />
+                  <Check size={18} color={colors.accent} />
                 )}
               </Pressable>
             ))}

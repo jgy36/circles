@@ -173,6 +173,8 @@ The app currently uses mock data for demonstration. The mock data includes:
 
 ## Recent Updates
 
+- **Global Theme Support**: Theme selection in Settings now applies to ALL screens in the app (home feed, messages, map, profiles, create, chat, comments, notifications, circle members, etc.)
+- **See Who Reacted**: Tap reaction counts on posts to see Instagram-style modal showing all users who reacted with their avatars, names, and emoji used
 - Profile screen: Larger background picture, 3 compact action buttons
 - Edit profile: Pre-fills existing user data
 - Create screen: Redesigned with story audience options
@@ -192,4 +194,3 @@ The app currently uses mock data for demonstration. The mock data includes:
 - Voice replies for stories
 - Circle/crew creation flow
 - Invite system
-- Theme persistence across sessions

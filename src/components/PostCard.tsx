@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, Pressable, Dimensions } from 'react-native';
+import { View, Text, Pressable, Dimensions, Modal, ScrollView } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import Animated, {
@@ -18,7 +18,8 @@ import * as Haptics from 'expo-haptics';
 import { Plus, MessageCircle, MapPin, X } from 'lucide-react-native';
 import type { Post } from '@/lib/store';
 import { useAppStore } from '@/lib/store';
-import { getTimeAgo, availableReactions } from '@/lib/mock-data';
+import { useTheme } from '@/lib/theme-context';
+import { getTimeAgo, availableReactions, mockUsers } from '@/lib/mock-data';
 
 const { width } = Dimensions.get('window');
 
@@ -31,11 +32,13 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export function PostCard({ post, onOpenComments }: PostCardProps) {
   const router = useRouter();
+  const { colors } = useTheme();
   const currentUser = useAppStore((s) => s.currentUser);
   const addReaction = useAppStore((s) => s.addReaction);
   const removeReaction = useAppStore((s) => s.removeReaction);
 
   const [showReactionPicker, setShowReactionPicker] = useState(false);
+  const [showReactorsModal, setShowReactorsModal] = useState(false);
   const heartScale = useSharedValue(1);
   const heartOpacity = useSharedValue(0);
   const reactionButtonScale = useSharedValue(1);
@@ -104,6 +107,11 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
     router.push(`/user-profile?userId=${post.user.id}`);
   };
 
+  const handleShowReactors = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setShowReactorsModal(true);
+  };
+
   // Group reactions by emoji
   const reactionCounts = post.reactions.reduce(
     (acc, r) => {
@@ -113,8 +121,11 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
     {} as Record<string, number>
   );
 
+  // Get unique reactors for the modal
+  const reactors = post.reactions;
+
   return (
-    <View className="bg-tribes-card border-b border-tribes-border">
+    <View style={{ backgroundColor: colors.card, borderBottomWidth: 1, borderColor: colors.border }}>
       {/* Header */}
       <Pressable
         onPress={handleOpenProfile}
@@ -127,27 +138,27 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
         />
         <View className="ml-3 flex-1">
           <View className="flex-row items-center">
-            <Text className="text-white font-semibold">
+            <Text style={{ color: colors.text }} className="font-semibold">
               {post.user.displayName}
             </Text>
             {post.vibeTag && (
-              <View className="ml-2 flex-row items-center bg-tribes-accent/20 px-2 py-0.5 rounded-full">
+              <View className="ml-2 flex-row items-center px-2 py-0.5 rounded-full" style={{ backgroundColor: `${colors.accent}20` }}>
                 <Text className="text-xs">{post.vibeTag.emoji}</Text>
-                <Text className="text-tribes-accent text-xs ml-1">
+                <Text style={{ color: colors.accent }} className="text-xs ml-1">
                   {post.vibeTag.text}
                 </Text>
               </View>
             )}
           </View>
           <View className="flex-row items-center">
-            <Text className="text-tribes-muted text-sm">
+            <Text style={{ color: colors.muted }} className="text-sm">
               {getTimeAgo(post.createdAt)}
             </Text>
             {post.location && (
               <>
-                <Text className="text-tribes-muted text-sm mx-1">•</Text>
-                <MapPin size={12} color="#78716C" />
-                <Text className="text-tribes-muted text-sm ml-1">
+                <Text style={{ color: colors.muted }} className="text-sm mx-1">•</Text>
+                <MapPin size={12} color={colors.muted} />
+                <Text style={{ color: colors.muted }} className="text-sm ml-1">
                   {post.location}
                 </Text>
               </>
@@ -202,7 +213,7 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
                 </View>
               ) : (
                 <View className="w-8 h-8 items-center justify-center">
-                  <Plus size={26} color="#fff" />
+                  <Plus size={26} color={colors.text} />
                 </View>
               )}
             </AnimatedPressable>
@@ -212,29 +223,30 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
               onPress={() => onOpenComments(post.id)}
               className="flex-row items-center"
             >
-              <MessageCircle size={26} color="#fff" />
+              <MessageCircle size={26} color={colors.text} />
               {post.comments.length > 0 && (
-                <Text className="text-white ml-2">{post.comments.length}</Text>
+                <Text style={{ color: colors.text }} className="ml-2">{post.comments.length}</Text>
               )}
             </Pressable>
           </View>
 
-          {/* Quick reaction counts inline */}
+          {/* Quick reaction counts inline - tappable to see reactors */}
           {Object.keys(reactionCounts).length > 0 && (
-            <View className="flex-row items-center">
+            <Pressable onPress={handleShowReactors} className="flex-row items-center">
               {Object.entries(reactionCounts).slice(0, 3).map(([emoji, count]) => (
                 <Pressable
                   key={emoji}
                   onPress={() => handleReaction(emoji)}
-                  className={`flex-row items-center rounded-full px-2 py-1 ml-1 ${
-                    userReaction?.emoji === emoji ? 'bg-tribes-accent/30' : 'bg-tribes-border/50'
-                  }`}
+                  className="flex-row items-center rounded-full px-2 py-1 ml-1"
+                  style={{
+                    backgroundColor: userReaction?.emoji === emoji ? `${colors.accent}30` : `${colors.border}50`,
+                  }}
                 >
                   <Text className="text-sm">{emoji}</Text>
-                  <Text className="text-white text-sm ml-1">{count}</Text>
+                  <Text style={{ color: colors.text }} className="text-sm ml-1">{count}</Text>
                 </Pressable>
               ))}
-            </View>
+            </Pressable>
           )}
         </View>
 
@@ -245,12 +257,12 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
             exiting={FadeOut.duration(100)}
             className="mt-3"
           >
-            <View className="bg-tribes-bg border border-tribes-border rounded-2xl p-3">
+            <View className="rounded-2xl p-3" style={{ backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border }}>
               {/* Header */}
               <View className="flex-row items-center justify-between mb-3">
-                <Text className="text-tribes-muted text-sm">React to this post</Text>
+                <Text style={{ color: colors.muted }} className="text-sm">React to this post</Text>
                 <Pressable onPress={() => setShowReactionPicker(false)}>
-                  <X size={16} color="#78716C" />
+                  <X size={16} color={colors.muted} />
                 </Pressable>
               </View>
 
@@ -262,12 +274,11 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
                     <Pressable
                       key={emoji}
                       onPress={() => handleReaction(emoji)}
-                      className={`w-12 h-12 items-center justify-center rounded-xl mb-2 ${
-                        isSelected ? 'bg-tribes-accent/30' : 'bg-tribes-card'
-                      }`}
+                      className="w-12 h-12 items-center justify-center rounded-xl mb-2"
                       style={{
+                        backgroundColor: isSelected ? `${colors.accent}30` : colors.card,
                         borderWidth: isSelected ? 2 : 0,
-                        borderColor: isSelected ? '#FF7B4A' : 'transparent',
+                        borderColor: isSelected ? colors.accent : 'transparent',
                       }}
                     >
                       <Text className="text-2xl">{emoji}</Text>
@@ -286,7 +297,7 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
                   }}
                   className="mt-2 py-2 items-center"
                 >
-                  <Text className="text-tribes-muted text-sm">Remove reaction</Text>
+                  <Text style={{ color: colors.muted }} className="text-sm">Remove reaction</Text>
                 </Pressable>
               )}
             </View>
@@ -296,7 +307,7 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
         {/* Caption */}
         {post.caption && (
           <View className="mt-3">
-            <Text className="text-white">
+            <Text style={{ color: colors.text }}>
               <Text className="font-semibold">{post.user.displayName}</Text>{' '}
               {post.caption}
             </Text>
@@ -306,12 +317,98 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
         {/* Comments preview */}
         {post.comments.length > 0 && (
           <Pressable onPress={() => onOpenComments(post.id)} className="mt-2">
-            <Text className="text-tribes-muted">
+            <Text style={{ color: colors.muted }}>
               View all {post.comments.length} comments
             </Text>
           </Pressable>
         )}
       </View>
+
+      {/* Reactors Modal - Instagram-style */}
+      <Modal
+        visible={showReactorsModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowReactorsModal(false)}
+      >
+        <Pressable
+          className="flex-1 justify-end"
+          style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
+          onPress={() => setShowReactorsModal(false)}
+        >
+          <Pressable
+            className="rounded-t-3xl p-4"
+            style={{ backgroundColor: colors.card, maxHeight: '70%' }}
+            onPress={(e) => e.stopPropagation()}
+          >
+            {/* Handle bar */}
+            <View className="w-10 h-1 rounded-full self-center mb-4" style={{ backgroundColor: colors.border }} />
+
+            {/* Header */}
+            <View className="flex-row items-center justify-between mb-4">
+              <Text style={{ color: colors.text }} className="text-lg font-semibold">Reactions</Text>
+              <Pressable onPress={() => setShowReactorsModal(false)}>
+                <X size={24} color={colors.muted} />
+              </Pressable>
+            </View>
+
+            {/* Reaction summary */}
+            <View className="flex-row flex-wrap mb-4" style={{ gap: 8 }}>
+              {Object.entries(reactionCounts).map(([emoji, count]) => (
+                <View
+                  key={emoji}
+                  className="flex-row items-center px-3 py-2 rounded-full"
+                  style={{ backgroundColor: colors.bg }}
+                >
+                  <Text className="text-lg">{emoji}</Text>
+                  <Text style={{ color: colors.text }} className="ml-2 font-medium">{count}</Text>
+                </View>
+              ))}
+            </View>
+
+            {/* Reactors list */}
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {reactors.map((reaction, index) => {
+                const user = mockUsers.find(u => u.id === reaction.userId);
+                if (!user) return null;
+                return (
+                  <Pressable
+                    key={`${reaction.userId}-${index}`}
+                    onPress={() => {
+                      setShowReactorsModal(false);
+                      router.push(`/user-profile?userId=${reaction.userId}`);
+                    }}
+                    className="flex-row items-center py-3 border-b"
+                    style={{ borderColor: colors.border }}
+                  >
+                    <Image
+                      source={{ uri: user.avatarUrl }}
+                      style={{ width: 44, height: 44, borderRadius: 22 }}
+                      contentFit="cover"
+                    />
+                    <View className="ml-3 flex-1">
+                      <Text style={{ color: colors.text }} className="font-semibold">
+                        {user.displayName}
+                      </Text>
+                      <Text style={{ color: colors.muted }} className="text-sm">
+                        @{user.username}
+                      </Text>
+                    </View>
+                    <Text className="text-2xl">{reaction.emoji}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            {/* Empty state */}
+            {reactors.length === 0 && (
+              <View className="items-center py-8">
+                <Text style={{ color: colors.muted }}>No reactions yet</Text>
+              </View>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

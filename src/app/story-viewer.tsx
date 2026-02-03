@@ -22,6 +22,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { X, Send, ChevronLeft, ChevronRight, MapPin } from 'lucide-react-native';
 import { useAppStore } from '@/lib/store';
+import { useTheme } from '@/lib/theme-context';
 import { getTimeAgo } from '@/lib/mock-data';
 
 const { width, height } = Dimensions.get('window');
@@ -29,6 +30,7 @@ const STORY_DURATION = 5000; // 5 seconds
 
 export default function StoryViewerScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{
     userId?: string;
     circleId?: string;
@@ -196,7 +198,7 @@ export default function StoryViewerScreen() {
       <View className="flex-1 bg-black items-center justify-center">
         <Text className="text-white">No stories available</Text>
         <Pressable onPress={handleClose} className="mt-4">
-          <Text className="text-tribes-accent">Go back</Text>
+          <Text style={{ color: colors.accent }}>Go back</Text>
         </Pressable>
       </View>
     );
@@ -340,9 +342,8 @@ export default function StoryViewerScreen() {
             <Pressable
               onPress={handleSendReply}
               disabled={!replyText.trim()}
-              className={`w-10 h-10 rounded-full items-center justify-center ${
-                replyText.trim() ? 'bg-tribes-accent' : 'bg-white/10'
-              }`}
+              className="w-10 h-10 rounded-full items-center justify-center"
+              style={{ backgroundColor: replyText.trim() ? colors.accent : 'rgba(255,255,255,0.1)' }}
             >
               <Send
                 size={20}

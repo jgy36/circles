@@ -3,6 +3,7 @@ import { View, Text, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Story, User } from '@/lib/store';
+import { useTheme } from '@/lib/theme-context';
 
 type StoryAvatarProps = {
   user: User;
@@ -21,6 +22,8 @@ export function StoryAvatar({
   onPress,
   size = 'medium',
 }: StoryAvatarProps) {
+  const { colors } = useTheme();
+
   const sizeClasses = {
     small: { container: 'w-14', avatar: 'w-12 h-12', ring: 2 },
     medium: { container: 'w-18', avatar: 'w-16 h-16', ring: 3 },
@@ -32,7 +35,8 @@ export function StoryAvatar({
   return (
     <Pressable onPress={onPress} className="items-center mr-4">
       <View
-        className={`rounded-full p-0.5 ${hasUnviewedStory ? '' : 'border-2 border-tribes-border'}`}
+        className="rounded-full p-0.5"
+        style={!hasUnviewedStory ? { borderWidth: 2, borderColor: colors.border } : undefined}
       >
         {hasUnviewedStory ? (
           <LinearGradient
@@ -44,7 +48,7 @@ export function StoryAvatar({
               padding: config.ring,
             }}
           >
-            <View className="bg-tribes-bg rounded-full p-0.5">
+            <View className="rounded-full p-0.5" style={{ backgroundColor: colors.bg }}>
               <Image
                 source={{ uri: user.avatarUrl }}
                 style={{
@@ -69,9 +73,12 @@ export function StoryAvatar({
         )}
       </View>
       <Text
-        className="text-white text-xs mt-1 text-center"
+        className="text-xs mt-1 text-center"
         numberOfLines={1}
-        style={{ width: size === 'small' ? 56 : size === 'medium' ? 72 : 88 }}
+        style={{
+          color: colors.text,
+          width: size === 'small' ? 56 : size === 'medium' ? 72 : 88
+        }}
       >
         {isCircleStory ? circleName : user.displayName.split(' ')[0]}
       </Text>

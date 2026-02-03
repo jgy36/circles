@@ -8,6 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
 import { Settings, MapPin, Zap, Grid3X3, Edit3, Camera, ImageIcon, X } from 'lucide-react-native';
 import { useAppStore } from '@/lib/store';
+import { useTheme } from '@/lib/theme-context';
 import { getTimeAgo, vibeOptions } from '@/lib/mock-data';
 import { StoryAvatar } from '@/components/StoryAvatar';
 
@@ -19,6 +20,7 @@ const BACKGROUND_HEIGHT = height * 0.35;
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const currentUser = useAppStore((s) => s.currentUser);
   const setCurrentUser = useAppStore((s) => s.setCurrentUser);
   const posts = useAppStore((s) => s.posts);
@@ -28,27 +30,20 @@ export default function ProfileScreen() {
   const [showVibePicker, setShowVibePicker] = useState(false);
   const [backgroundImage, setBackgroundImage] = useState<string | null>(null);
 
-  // Get user's posts
   const userPosts = useMemo(() => {
     return posts.filter((p) => p.userId === currentUser?.id);
   }, [posts, currentUser?.id]);
 
-  // Get user's circles
   const userCircles = useMemo(() => {
-    return circles.filter((c) =>
-      c.members.some((m) => m.id === currentUser?.id)
-    );
+    return circles.filter((c) => c.members.some((m) => m.id === currentUser?.id));
   }, [circles, currentUser?.id]);
 
-  // Check if user has stories
   const userStories = useMemo(() => {
     return stories.filter((s) => s.userId === currentUser?.id);
   }, [stories, currentUser?.id]);
 
   const hasStory = userStories.length > 0;
-  const hasUnviewedStory = userStories.some(
-    (s) => !s.viewedBy.includes(currentUser?.id || '')
-  );
+  const hasUnviewedStory = userStories.some((s) => !s.viewedBy.includes(currentUser?.id || ''));
 
   const handleOpenSettings = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -62,7 +57,6 @@ export default function ProfileScreen() {
 
   const handleSeeOnMap = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    // Navigate to map - it will auto-center on user's location
     router.push('/(tabs)/map');
   };
 
@@ -71,7 +65,6 @@ export default function ProfileScreen() {
     if (hasStory) {
       router.push(`/story-viewer?userId=${currentUser?.id}`);
     } else {
-      // If no story, go to create
       router.push('/(tabs)/create');
     }
   };
@@ -129,14 +122,14 @@ export default function ProfileScreen() {
 
   if (!currentUser) {
     return (
-      <View className="flex-1 bg-tribes-bg items-center justify-center">
-        <Text className="text-white">Loading...</Text>
+      <View className="flex-1 items-center justify-center" style={{ backgroundColor: colors.bg }}>
+        <Text style={{ color: colors.text }}>Loading...</Text>
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-tribes-bg">
+    <View className="flex-1" style={{ backgroundColor: colors.bg }}>
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Background Image */}
         <View style={{ width, height: BACKGROUND_HEIGHT }}>
@@ -148,37 +141,25 @@ export default function ProfileScreen() {
             />
           ) : (
             <LinearGradient
-              colors={['#FF7B4A30', '#1C1917', '#0C0A09']}
+              colors={[`${colors.accent}30`, colors.card, colors.bg]}
               style={{ width: '100%', height: '100%' }}
             />
           )}
 
           {/* Gradient overlay for readability */}
           <LinearGradient
-            colors={['transparent', '#0C0A09']}
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: 100,
-            }}
+            colors={['transparent', colors.bg]}
+            style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 100 }}
           />
         </View>
 
         {/* Header - absolute positioned over background */}
-        <SafeAreaView
-          edges={['top']}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
-        >
+        <SafeAreaView edges={['top']} style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
           <View className="flex-row items-center justify-between px-4 py-3">
             <Text className="text-2xl font-bold text-white" style={{ textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }}>
               @{currentUser.username}
             </Text>
-            <Pressable
-              onPress={handleOpenSettings}
-              className="w-10 h-10 rounded-full bg-black/30 items-center justify-center"
-            >
+            <Pressable onPress={handleOpenSettings} className="w-10 h-10 rounded-full bg-black/30 items-center justify-center">
               <Settings size={20} color="#fff" />
             </Pressable>
           </View>
@@ -192,121 +173,81 @@ export default function ProfileScreen() {
             <Pressable onPress={handleProfilePictureTap}>
               {hasStory ? (
                 <LinearGradient
-                  colors={hasUnviewedStory ? ['#FF7B4A', '#FF4A6B', '#FF7B4A'] : ['#292524', '#292524']}
+                  colors={hasUnviewedStory ? [colors.accent, '#FF4A6B', colors.accent] : [colors.border, colors.border]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
-                  style={{
-                    borderRadius: 999,
-                    padding: 3,
-                  }}
+                  style={{ borderRadius: 999, padding: 3 }}
                 >
-                  <View className="bg-tribes-bg rounded-full p-1">
-                    <Image
-                      source={{ uri: currentUser.avatarUrl }}
-                      style={{ width: 100, height: 100, borderRadius: 50 }}
-                      contentFit="cover"
-                    />
+                  <View className="rounded-full p-1" style={{ backgroundColor: colors.bg }}>
+                    <Image source={{ uri: currentUser.avatarUrl }} style={{ width: 100, height: 100, borderRadius: 50 }} contentFit="cover" />
                   </View>
                 </LinearGradient>
               ) : (
                 <View className="relative">
-                  <Image
-                    source={{ uri: currentUser.avatarUrl }}
-                    style={{ width: 100, height: 100, borderRadius: 50, borderWidth: 3, borderColor: '#292524' }}
-                    contentFit="cover"
-                  />
-                  <View className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-tribes-accent items-center justify-center border-2 border-tribes-bg">
+                  <Image source={{ uri: currentUser.avatarUrl }} style={{ width: 100, height: 100, borderRadius: 50, borderWidth: 3, borderColor: colors.border }} contentFit="cover" />
+                  <View className="absolute bottom-0 right-0 w-8 h-8 rounded-full items-center justify-center border-2" style={{ backgroundColor: colors.accent, borderColor: colors.bg }}>
                     <Text className="text-white text-lg font-bold">+</Text>
                   </View>
                 </View>
               )}
             </Pressable>
 
-            <Text className="text-white text-xl font-bold mt-4">
-              {currentUser.displayName}
-            </Text>
+            <Text className="text-xl font-bold mt-4" style={{ color: colors.text }}>{currentUser.displayName}</Text>
 
             {/* Vibe Status - Tappable to change */}
             <Pressable onPress={handleChangeVibe}>
               {currentUser.vibeStatus ? (
-                <View className="flex-row items-center bg-tribes-accent/20 px-4 py-2 rounded-full mt-3">
-                  <Text className="text-xl mr-2">
-                    {currentUser.vibeStatus.emoji}
-                  </Text>
-                  <Text className="text-tribes-accent font-medium">
-                    {currentUser.vibeStatus.text}
-                  </Text>
-                  <Edit3 size={14} color="#FF7B4A" style={{ marginLeft: 8 }} />
+                <View className="flex-row items-center px-4 py-2 rounded-full mt-3" style={{ backgroundColor: `${colors.accent}20` }}>
+                  <Text className="text-xl mr-2">{currentUser.vibeStatus.emoji}</Text>
+                  <Text className="font-medium" style={{ color: colors.accent }}>{currentUser.vibeStatus.text}</Text>
+                  <Edit3 size={14} color={colors.accent} style={{ marginLeft: 8 }} />
                 </View>
               ) : (
-                <View className="flex-row items-center bg-tribes-card border border-tribes-border px-4 py-2 rounded-full mt-3">
-                  <Zap size={16} color="#78716C" />
-                  <Text className="text-tribes-muted ml-2">Set your vibe</Text>
+                <View className="flex-row items-center px-4 py-2 rounded-full mt-3" style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
+                  <Zap size={16} color={colors.muted} />
+                  <Text className="ml-2" style={{ color: colors.muted }}>Set your vibe</Text>
                 </View>
               )}
             </Pressable>
             {currentUser.vibeStatus && (
-              <Text className="text-tribes-muted text-sm mt-2">
-                Last updated {getTimeAgo(currentUser.vibeStatus.updatedAt)}
-              </Text>
+              <Text className="text-sm mt-2" style={{ color: colors.muted }}>Last updated {getTimeAgo(currentUser.vibeStatus.updatedAt)}</Text>
             )}
           </View>
 
           {/* Quick Actions - 2 across: See on Map, Edit Profile */}
           <View className="flex-row justify-center px-4 mt-4 mb-6" style={{ gap: 8 }}>
             {currentUser.locationSharingEnabled && (
-              <Pressable
-                onPress={handleSeeOnMap}
-                className="items-center bg-tribes-card border border-tribes-border rounded-xl px-3 py-3 flex-1"
-              >
-                <MapPin size={18} color="#FF7B4A" />
-                <Text className="text-white text-xs mt-1">See on Map</Text>
+              <Pressable onPress={handleSeeOnMap} className="items-center rounded-xl px-3 py-3 flex-1" style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
+                <MapPin size={18} color={colors.accent} />
+                <Text className="text-xs mt-1" style={{ color: colors.text }}>See on Map</Text>
               </Pressable>
             )}
 
-            <Pressable
-              onPress={handleEditProfile}
-              className="items-center bg-tribes-card border border-tribes-border rounded-xl px-3 py-3 flex-1"
-            >
-              <Edit3 size={18} color="#FF7B4A" />
-              <Text className="text-white text-xs mt-1">Edit Profile</Text>
+            <Pressable onPress={handleEditProfile} className="items-center rounded-xl px-3 py-3 flex-1" style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
+              <Edit3 size={18} color={colors.accent} />
+              <Text className="text-xs mt-1" style={{ color: colors.text }}>Edit Profile</Text>
             </Pressable>
           </View>
 
           {/* My Circles */}
           <View className="px-4 mb-6">
-            <Text className="text-white font-semibold text-lg mb-3">
-              My Circles
-            </Text>
+            <Text className="font-semibold text-lg mb-3" style={{ color: colors.text }}>My Circles</Text>
             <View className="flex-row flex-wrap" style={{ gap: 12 }}>
               {userCircles.map((circle) => (
                 <Pressable
                   key={circle.id}
                   onPress={() => handleOpenCircleMembers(circle.id)}
-                  className="bg-tribes-card border border-tribes-border rounded-2xl p-4"
-                  style={{ width: (width - 32 - 12) / 2 }}
+                  className="rounded-2xl p-4"
+                  style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, width: (width - 32 - 12) / 2 }}
                 >
                   <View className="flex-row items-center mb-2">
-                    <Image
-                      source={{ uri: circle.iconUrl }}
-                      style={{ width: 40, height: 40, borderRadius: 20 }}
-                      contentFit="cover"
-                    />
+                    <Image source={{ uri: circle.iconUrl }} style={{ width: 40, height: 40, borderRadius: 20 }} contentFit="cover" />
                     <View className="ml-3 flex-1">
-                      <Text
-                        className="text-white font-semibold"
-                        numberOfLines={1}
-                      >
-                        {circle.name}
-                      </Text>
-                      <Text className="text-tribes-muted text-xs">
-                        {circle.memberCount} members
-                      </Text>
+                      <Text className="font-semibold" numberOfLines={1} style={{ color: colors.text }}>{circle.name}</Text>
+                      <Text className="text-xs" style={{ color: colors.muted }}>{circle.memberCount} members</Text>
                     </View>
                   </View>
-                  <Text className="text-tribes-muted text-xs">
-                    Active {getTimeAgo(circle.lastActivityAt)}
-                  </Text>
+                  <Text className="text-xs" style={{ color: colors.muted }}>Active {getTimeAgo(circle.lastActivityAt)}</Text>
                 </Pressable>
               ))}
             </View>
@@ -316,14 +257,10 @@ export default function ProfileScreen() {
           <View className="px-4 mb-4">
             <View className="flex-row items-center justify-between mb-3">
               <View className="flex-row items-center">
-                <Grid3X3 size={20} color="#fff" />
-                <Text className="text-white font-semibold text-lg ml-2">
-                  Posts
-                </Text>
+                <Grid3X3 size={20} color={colors.text} />
+                <Text className="font-semibold text-lg ml-2" style={{ color: colors.text }}>Posts</Text>
               </View>
-              <Text className="text-tribes-muted">
-                {userPosts.length} posts
-              </Text>
+              <Text style={{ color: colors.muted }}>{userPosts.length} posts</Text>
             </View>
           </View>
 
@@ -333,30 +270,17 @@ export default function ProfileScreen() {
               {userPosts.map((post, index) => (
                 <Pressable
                   key={post.id}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  }}
-                  style={{
-                    width: IMAGE_SIZE,
-                    height: IMAGE_SIZE,
-                    marginRight: (index + 1) % GRID_COLUMNS === 0 ? 0 : GRID_GAP,
-                    marginBottom: GRID_GAP,
-                  }}
+                  onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+                  style={{ width: IMAGE_SIZE, height: IMAGE_SIZE, marginRight: (index + 1) % GRID_COLUMNS === 0 ? 0 : GRID_GAP, marginBottom: GRID_GAP }}
                 >
-                  <Image
-                    source={{ uri: post.imageUrl }}
-                    style={{ width: '100%', height: '100%' }}
-                    contentFit="cover"
-                  />
+                  <Image source={{ uri: post.imageUrl }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
                 </Pressable>
               ))}
             </View>
           ) : (
             <View className="items-center justify-center py-12">
-              <Text className="text-tribes-muted">No posts yet</Text>
-              <Text className="text-tribes-muted text-sm mt-1">
-                Share your first moment with your circles
-              </Text>
+              <Text style={{ color: colors.muted }}>No posts yet</Text>
+              <Text className="text-sm mt-1" style={{ color: colors.muted }}>Share your first moment with your circles</Text>
             </View>
           )}
 
@@ -365,24 +289,13 @@ export default function ProfileScreen() {
       </ScrollView>
 
       {/* Vibe Picker Modal */}
-      <Modal
-        visible={showVibePicker}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowVibePicker(false)}
-      >
-        <Pressable
-          className="flex-1 bg-black/60 justify-end"
-          onPress={() => setShowVibePicker(false)}
-        >
-          <Pressable
-            className="bg-tribes-card rounded-t-3xl p-6"
-            onPress={() => {}}
-          >
+      <Modal visible={showVibePicker} transparent animationType="slide" onRequestClose={() => setShowVibePicker(false)}>
+        <Pressable className="flex-1 bg-black/60 justify-end" onPress={() => setShowVibePicker(false)}>
+          <Pressable className="rounded-t-3xl p-6" style={{ backgroundColor: colors.card }} onPress={() => {}}>
             <View className="flex-row items-center justify-between mb-6">
-              <Text className="text-white text-xl font-bold">Set Your Vibe</Text>
+              <Text className="text-xl font-bold" style={{ color: colors.text }}>Set Your Vibe</Text>
               <Pressable onPress={() => setShowVibePicker(false)}>
-                <X size={24} color="#78716C" />
+                <X size={24} color={colors.muted} />
               </Pressable>
             </View>
 
@@ -393,16 +306,15 @@ export default function ProfileScreen() {
                   <Pressable
                     key={vibe.text}
                     onPress={() => handleSelectVibe(vibe)}
-                    className={`flex-row items-center px-4 py-3 rounded-full border ${
-                      isSelected
-                        ? 'bg-tribes-accent/20 border-tribes-accent'
-                        : 'bg-tribes-bg border-tribes-border'
-                    }`}
+                    className="flex-row items-center px-4 py-3 rounded-full"
+                    style={{
+                      backgroundColor: isSelected ? `${colors.accent}20` : colors.bg,
+                      borderWidth: 1,
+                      borderColor: isSelected ? colors.accent : colors.border,
+                    }}
                   >
                     <Text className="text-xl mr-2">{vibe.emoji}</Text>
-                    <Text className={isSelected ? 'text-tribes-accent' : 'text-white'}>
-                      {vibe.text}
-                    </Text>
+                    <Text style={{ color: isSelected ? colors.accent : colors.text }}>{vibe.text}</Text>
                   </Pressable>
                 );
               })}
@@ -410,11 +322,8 @@ export default function ProfileScreen() {
 
             {/* Clear vibe option */}
             {currentUser?.vibeStatus && (
-              <Pressable
-                onPress={() => handleSelectVibe(null)}
-                className="mt-4 py-3 items-center"
-              >
-                <Text className="text-tribes-muted">Clear vibe status</Text>
+              <Pressable onPress={() => handleSelectVibe(null)} className="mt-4 py-3 items-center">
+                <Text style={{ color: colors.muted }}>Clear vibe status</Text>
               </Pressable>
             )}
 

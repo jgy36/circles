@@ -3,21 +3,27 @@ import { View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Home, Map, Plus, MessageSquare, User } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
+import { useTheme } from '@/lib/theme-context';
 
 type TabIconProps = {
   focused: boolean;
   Icon: typeof Home;
   isCenter?: boolean;
+  colors: {
+    accent: string;
+    muted: string;
+  };
 };
 
-function TabIcon({ focused, Icon, isCenter }: TabIconProps) {
+function TabIcon({ focused, Icon, isCenter, colors }: TabIconProps) {
   if (isCenter) {
     return (
       <View
-        className="w-14 h-14 rounded-full bg-tribes-accent items-center justify-center"
+        className="w-14 h-14 rounded-full items-center justify-center"
         style={{
           marginTop: -20,
-          shadowColor: '#FF7B4A',
+          backgroundColor: colors.accent,
+          shadowColor: colors.accent,
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: 0.4,
           shadowRadius: 8,
@@ -33,38 +39,40 @@ function TabIcon({ focused, Icon, isCenter }: TabIconProps) {
     <View className="items-center justify-center">
       <Icon
         size={24}
-        color={focused ? '#FF7B4A' : '#78716C'}
+        color={focused ? colors.accent : colors.muted}
         strokeWidth={focused ? 2.5 : 2}
       />
       {focused && (
-        <View className="w-1 h-1 rounded-full bg-tribes-accent mt-1" />
+        <View className="w-1 h-1 rounded-full mt-1" style={{ backgroundColor: colors.accent }} />
       )}
     </View>
   );
 }
 
 export default function TabLayout() {
+  const { colors } = useTheme();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: '#0C0A09',
-          borderTopColor: '#292524',
+          backgroundColor: colors.bg,
+          borderTopColor: colors.border,
           borderTopWidth: 0.5,
           height: 85,
           paddingTop: 8,
           paddingBottom: 28,
         },
         tabBarShowLabel: false,
-        tabBarActiveTintColor: '#FF7B4A',
-        tabBarInactiveTintColor: '#78716C',
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.muted,
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon focused={focused} Icon={Home} />,
+          tabBarIcon: ({ focused }) => <TabIcon focused={focused} Icon={Home} colors={colors} />,
         }}
         listeners={{
           tabPress: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
@@ -73,7 +81,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="map"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon focused={focused} Icon={Map} />,
+          tabBarIcon: ({ focused }) => <TabIcon focused={focused} Icon={Map} colors={colors} />,
         }}
         listeners={{
           tabPress: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
@@ -83,7 +91,7 @@ export default function TabLayout() {
         name="create"
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon focused={focused} Icon={Plus} isCenter />
+            <TabIcon focused={focused} Icon={Plus} isCenter colors={colors} />
           ),
         }}
         listeners={{
@@ -94,7 +102,7 @@ export default function TabLayout() {
         name="circles"
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon focused={focused} Icon={MessageSquare} />
+            <TabIcon focused={focused} Icon={MessageSquare} colors={colors} />
           ),
         }}
         listeners={{
@@ -104,7 +112,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon focused={focused} Icon={User} />,
+          tabBarIcon: ({ focused }) => <TabIcon focused={focused} Icon={User} colors={colors} />,
         }}
         listeners={{
           tabPress: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),

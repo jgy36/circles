@@ -8,10 +8,12 @@ import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import * as Haptics from 'expo-haptics';
 import { MapPin, MessageCircle, Zap, X, Navigation } from 'lucide-react-native';
 import { useAppStore } from '@/lib/store';
+import { useTheme } from '@/lib/theme-context';
 import { getTimeAgo } from '@/lib/mock-data';
 
 export default function MapScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const mapRef = useRef<MapView>(null);
   const bottomSheetRef = useRef<BottomSheet>(null);
 
@@ -85,7 +87,7 @@ export default function MapScreen() {
   };
 
   return (
-    <View className="flex-1 bg-tribes-bg">
+    <View className="flex-1" style={{ backgroundColor: colors.bg }}>
       <MapView
         ref={mapRef}
         style={{ flex: 1 }}
@@ -122,7 +124,7 @@ export default function MapScreen() {
                   borderColor: '#4ADE80',
                   borderRadius: 24,
                   padding: 2,
-                  backgroundColor: '#0C0A09',
+                  backgroundColor: colors.bg,
                 }}
               >
                 <Image
@@ -161,7 +163,7 @@ export default function MapScreen() {
               onPress={() => handleMarkerPress(user)}
             >
               <View className="items-center">
-                <View className="bg-tribes-accent rounded-full p-1">
+                <View className="rounded-full p-1" style={{ backgroundColor: colors.accent }}>
                   <Image
                     source={{ uri: user.avatarUrl }}
                     style={{ width: 40, height: 40, borderRadius: 20 }}
@@ -169,8 +171,9 @@ export default function MapScreen() {
                   />
                 </View>
                 <View
-                  className="bg-tribes-accent px-2 py-1 rounded-lg mt-1"
+                  className="px-2 py-1 rounded-lg mt-1"
                   style={{
+                    backgroundColor: colors.accent,
                     shadowColor: '#000',
                     shadowOffset: { width: 0, height: 2 },
                     shadowOpacity: 0.3,
@@ -194,9 +197,9 @@ export default function MapScreen() {
         style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
       >
         <View className="px-4 py-3">
-          <View className="bg-tribes-card/90 rounded-2xl px-4 py-3 flex-row items-center">
-            <MapPin size={20} color="#FF7B4A" />
-            <Text className="text-white font-semibold ml-2">
+          <View className="rounded-2xl px-4 py-3 flex-row items-center" style={{ backgroundColor: `${colors.card}E6` }}>
+            <MapPin size={20} color={colors.accent} />
+            <Text style={{ color: colors.text }} className="font-semibold ml-2">
               {usersWithLocation.length} friends nearby
             </Text>
           </View>
@@ -209,8 +212,8 @@ export default function MapScreen() {
         index={-1}
         snapPoints={['30%']}
         enablePanDownToClose
-        backgroundStyle={{ backgroundColor: '#1C1917' }}
-        handleIndicatorStyle={{ backgroundColor: '#78716C' }}
+        backgroundStyle={{ backgroundColor: colors.card }}
+        handleIndicatorStyle={{ backgroundColor: colors.muted }}
         onClose={() => setSelectedUser(null)}
       >
         <BottomSheetView className="flex-1 px-6">
@@ -223,29 +226,29 @@ export default function MapScreen() {
                   contentFit="cover"
                 />
                 <View className="ml-4 flex-1">
-                  <Text className="text-white text-xl font-bold">
+                  <Text style={{ color: colors.text }} className="text-xl font-bold">
                     {selectedUser.displayName}
                   </Text>
-                  <Text className="text-tribes-muted">
+                  <Text style={{ color: colors.muted }}>
                     @{selectedUser.username}
                   </Text>
                 </View>
                 <Pressable onPress={handleCloseSheet}>
-                  <X size={24} color="#78716C" />
+                  <X size={24} color={colors.muted} />
                 </Pressable>
               </View>
 
               {/* Vibe Status */}
               {selectedUser.vibeStatus && (
-                <View className="flex-row items-center bg-tribes-card rounded-xl px-4 py-3 mb-4">
+                <View className="flex-row items-center rounded-xl px-4 py-3 mb-4" style={{ backgroundColor: colors.bg }}>
                   <Text className="text-2xl mr-3">
                     {selectedUser.vibeStatus.emoji}
                   </Text>
                   <View>
-                    <Text className="text-white font-medium">
+                    <Text style={{ color: colors.text }} className="font-medium">
                       {selectedUser.vibeStatus.text}
                     </Text>
-                    <Text className="text-tribes-muted text-sm">
+                    <Text style={{ color: colors.muted }} className="text-sm">
                       {getTimeAgo(selectedUser.vibeStatus.updatedAt)}
                     </Text>
                   </View>
@@ -254,7 +257,7 @@ export default function MapScreen() {
 
               {/* Location info */}
               {selectedUser.lastLocation && (
-                <Text className="text-tribes-muted text-sm mb-4">
+                <Text style={{ color: colors.muted }} className="text-sm mb-4">
                   Last updated {getTimeAgo(selectedUser.lastLocation.updatedAt)}
                 </Text>
               )}
@@ -263,17 +266,19 @@ export default function MapScreen() {
               <View className="flex-row space-x-3">
                 <Pressable
                   onPress={handleMessage}
-                  className="flex-1 bg-tribes-accent rounded-xl py-3 flex-row items-center justify-center"
+                  className="flex-1 rounded-xl py-3 flex-row items-center justify-center"
+                  style={{ backgroundColor: colors.accent }}
                 >
                   <MessageCircle size={20} color="#fff" />
                   <Text className="text-white font-semibold ml-2">Message</Text>
                 </Pressable>
                 <Pressable
                   onPress={handleViewProfile}
-                  className="flex-1 bg-tribes-card border border-tribes-border rounded-xl py-3 flex-row items-center justify-center"
+                  className="flex-1 border rounded-xl py-3 flex-row items-center justify-center"
+                  style={{ backgroundColor: colors.bg, borderColor: colors.border }}
                 >
-                  <Zap size={20} color="#FF7B4A" />
-                  <Text className="text-tribes-accent font-semibold ml-2">
+                  <Zap size={20} color={colors.accent} />
+                  <Text style={{ color: colors.accent }} className="font-semibold ml-2">
                     Profile
                   </Text>
                 </Pressable>

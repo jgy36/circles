@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Users, ChevronRight, User, MessageCircle } from 'lucide-react-native';
 import { useAppStore } from '@/lib/store';
+import { useTheme } from '@/lib/theme-context';
 import { getTimeAgo } from '@/lib/mock-data';
 import { StoryAvatar } from '@/components/StoryAvatar';
 
@@ -33,6 +34,7 @@ type ChatItem = {
 
 export default function CirclesScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const circles = useAppStore((s) => s.circles);
   const crews = useAppStore((s) => s.crews);
   const chats = useAppStore((s) => s.chats);
@@ -162,7 +164,8 @@ export default function CirclesScreen() {
     return (
       <Pressable
         onPress={() => handleOpenChat(item)}
-        className="flex-row items-center px-4 py-3 border-b border-tribes-border active:bg-tribes-card/50"
+        className="flex-row items-center px-4 py-3 border-b"
+        style={{ borderColor: colors.border }}
       >
         <View className="relative">
           {/* Colored ring based on chat type */}
@@ -194,7 +197,7 @@ export default function CirclesScreen() {
         <View className="ml-4 flex-1">
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center flex-1">
-              <Text className="text-white font-semibold text-lg" numberOfLines={1}>
+              <Text style={{ color: colors.text }} className="font-semibold text-lg" numberOfLines={1}>
                 {item.name}
               </Text>
               {/* Type label */}
@@ -207,16 +210,15 @@ export default function CirclesScreen() {
                 </Text>
               </View>
             </View>
-            <Text className="text-tribes-muted text-sm ml-2">
+            <Text style={{ color: colors.muted }} className="text-sm ml-2">
               {getTimeAgo(item.lastMessageAt)}
             </Text>
           </View>
           <View className="flex-row items-center justify-between mt-1">
             <Text
-              className={`flex-1 mr-2 ${
-                item.unreadCount > 0 ? 'text-white' : 'text-tribes-muted'
-              }`}
+              className="flex-1 mr-2"
               numberOfLines={1}
+              style={{ color: item.unreadCount > 0 ? colors.text : colors.muted }}
             >
               {item.lastMessage || 'No messages yet'}
             </Text>
@@ -233,25 +235,25 @@ export default function CirclesScreen() {
           </View>
           {item.memberCount && (
             <View className="flex-row items-center mt-1">
-              <Users size={12} color="#78716C" />
-              <Text className="text-tribes-muted text-xs ml-1">
+              <Users size={12} color={colors.muted} />
+              <Text style={{ color: colors.muted }} className="text-xs ml-1">
                 {item.memberCount} members
               </Text>
             </View>
           )}
         </View>
 
-        <ChevronRight size={20} color="#78716C" />
+        <ChevronRight size={20} color={colors.muted} />
       </Pressable>
     );
   };
 
   return (
-    <View className="flex-1 bg-tribes-bg">
+    <View className="flex-1" style={{ backgroundColor: colors.bg }}>
       <SafeAreaView edges={['top']} className="flex-1">
         {/* Header */}
-        <View className="px-4 py-3 border-b border-tribes-border">
-          <Text className="text-2xl font-bold text-white">Messages</Text>
+        <View className="px-4 py-3 border-b" style={{ borderColor: colors.border }}>
+          <Text className="text-2xl font-bold" style={{ color: colors.text }}>Messages</Text>
         </View>
 
         <FlashList
@@ -260,7 +262,7 @@ export default function CirclesScreen() {
           estimatedItemSize={80}
           ListHeaderComponent={
             circleStories.length > 0 ? (
-              <View className="border-b border-tribes-border">
+              <View className="border-b" style={{ borderColor: colors.border }}>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -286,8 +288,8 @@ export default function CirclesScreen() {
           }
           ListEmptyComponent={
             <View className="flex-1 items-center justify-center py-20">
-              <Text className="text-tribes-muted text-lg">No circles yet</Text>
-              <Text className="text-tribes-muted text-sm mt-2">
+              <Text style={{ color: colors.muted }} className="text-lg">No circles yet</Text>
+              <Text style={{ color: colors.muted }} className="text-sm mt-2">
                 Create or join a circle to get started
               </Text>
             </View>
