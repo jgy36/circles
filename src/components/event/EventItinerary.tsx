@@ -409,11 +409,15 @@ export function EventItinerary({ event }: EventItineraryProps) {
 
       {/* Add Item Modal */}
       <Modal visible={showAddModal} transparent animationType="slide">
-        <Pressable
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           className="flex-1 justify-end"
           style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}
-          onPress={() => setShowAddModal(false)}
         >
+          <Pressable
+            className="flex-1"
+            onPress={() => setShowAddModal(false)}
+          />
           <Pressable
             className="rounded-t-3xl p-4"
             style={{ backgroundColor: colors.card }}
@@ -494,9 +498,9 @@ export function EventItinerary({ event }: EventItineraryProps) {
               <Text className="font-semibold text-white">Add to Plan</Text>
             </Pressable>
 
-            <View className="h-6" />
+            <SafeAreaView edges={['bottom']} />
           </Pressable>
-        </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
 
       <PaywallComponent />

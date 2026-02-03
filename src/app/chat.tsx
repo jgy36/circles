@@ -233,7 +233,11 @@ export default function ChatScreen() {
           </Pressable>
         </View>
 
-        <View className="flex-1">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          className="flex-1"
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+        >
           <FlashList
             ref={listRef}
             data={chat?.messages || []}
@@ -249,9 +253,7 @@ export default function ChatScreen() {
             contentContainerStyle={{ paddingVertical: 16 }}
             onContentSizeChange={() => { if (chat?.messages && chat.messages.length > 0) listRef.current?.scrollToEnd({ animated: false }); }}
           />
-        </View>
 
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={10}>
           <SafeAreaView edges={['bottom']}>
             <View className="flex-row items-center px-4 py-3 border-t" style={{ backgroundColor: colors.bg, borderColor: colors.border }}>
               <TextInput

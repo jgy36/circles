@@ -250,6 +250,7 @@ The app currently uses mock data for demonstration. The mock data includes:
 - **Map Button Spacing**: Better spacing between the Message/Profile buttons and the tab bar on map
 - **Global Theme Support**: Theme selection in Settings now applies to ALL screens in the app
 - **See Who Reacted**: Tap reaction counts on posts to see Instagram-style modal showing all users who reacted
+- **Improved Keyboard Handling**: KeyboardAvoidingView properly implemented across all screens with text inputs (chat, comments, event modals, etc.) to prevent keyboard from covering input fields
 
 ## Future Enhancements
 

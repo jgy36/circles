@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
-import { View, Text, Pressable, TextInput, Modal } from 'react-native';
+import { View, Text, Pressable, TextInput, Modal, KeyboardAvoidingView, Platform } from 'react-native';
 import { Image } from 'expo-image';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import * as Haptics from 'expo-haptics';
 import { MapPin, Navigation, Plus, X } from 'lucide-react-native';
@@ -222,11 +223,15 @@ export function EventMap({ event }: EventMapProps) {
 
       {/* Add Pin Modal */}
       <Modal visible={showAddPinModal} transparent animationType="slide">
-        <Pressable
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           className="flex-1 justify-end"
           style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}
-          onPress={() => setShowAddPinModal(false)}
         >
+          <Pressable
+            className="flex-1"
+            onPress={() => setShowAddPinModal(false)}
+          />
           <Pressable
             className="rounded-t-3xl p-4"
             style={{ backgroundColor: colors.card }}
@@ -305,9 +310,9 @@ export function EventMap({ event }: EventMapProps) {
               <Text className="font-semibold text-white">Drop Pin</Text>
             </Pressable>
 
-            <View className="h-6" />
+            <SafeAreaView edges={['bottom']} />
           </Pressable>
-        </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );

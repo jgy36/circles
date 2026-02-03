@@ -68,6 +68,7 @@ export default function StartEventScreen() {
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           className="flex-1"
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
         >
           <View className="flex-1 px-4 pt-6">
             {/* Circle Info */}

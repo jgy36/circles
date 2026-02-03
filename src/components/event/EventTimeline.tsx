@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, Pressable, TextInput, ScrollView, Modal } from 'react-native';
+import { View, Text, Pressable, TextInput, ScrollView, Modal, KeyboardAvoidingView, Platform } from 'react-native';
 import { Image } from 'expo-image';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
@@ -216,7 +217,19 @@ export function EventTimeline({ event }: EventTimelineProps) {
 
       {/* Add Post Modal */}
       <Modal visible={showAddModal} transparent animationType="slide">
-        <View className="flex-1 justify-end" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          className="flex-1 justify-end"
+          style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}
+        >
+          <Pressable
+            className="flex-1"
+            onPress={() => {
+              setShowAddModal(false);
+              setSelectedImage(null);
+              setCaption('');
+            }}
+          />
           <View
             className="rounded-t-3xl p-4"
             style={{ backgroundColor: colors.card, maxHeight: '80%' }}
@@ -266,8 +279,9 @@ export function EventTimeline({ event }: EventTimelineProps) {
             >
               <Text className="font-semibold text-white">Post to Timeline</Text>
             </Pressable>
+            <SafeAreaView edges={['bottom']} />
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );

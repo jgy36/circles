@@ -88,23 +88,27 @@ export default function CommentsScreen() {
           </Pressable>
         </View>
 
-        <View className="flex-1">
-          <FlashList
-            data={post.comments}
-            renderItem={renderComment}
-            estimatedItemSize={80}
-            ListEmptyComponent={
-              <View className="items-center justify-center py-20">
-                <Text className="text-lg" style={{ color: colors.muted }}>No comments yet</Text>
-                <Text className="text-sm mt-2" style={{ color: colors.muted }}>Be the first to comment!</Text>
-              </View>
-            }
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={{ paddingBottom: 20 }}
-          />
-        </View>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          className="flex-1"
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 10 : 0}
+        >
+          <View className="flex-1">
+            <FlashList
+              data={post.comments}
+              renderItem={renderComment}
+              estimatedItemSize={80}
+              ListEmptyComponent={
+                <View className="items-center justify-center py-20">
+                  <Text className="text-lg" style={{ color: colors.muted }}>No comments yet</Text>
+                  <Text className="text-sm mt-2" style={{ color: colors.muted }}>Be the first to comment!</Text>
+                </View>
+              }
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={{ paddingBottom: 20 }}
+            />
+          </View>
 
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={10}>
           <SafeAreaView edges={['bottom']}>
             <View className="flex-row items-center px-4 py-3 border-t" style={{ backgroundColor: colors.bg, borderColor: colors.border }}>
               {currentUser && (
