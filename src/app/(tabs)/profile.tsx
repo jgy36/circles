@@ -140,9 +140,9 @@ export default function ProfileScreen() {
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Background Image */}
         <View style={{ width, height: BACKGROUND_HEIGHT }}>
-          {backgroundImage ? (
+          {backgroundImage || currentUser.backgroundUrl ? (
             <Image
-              source={{ uri: backgroundImage }}
+              source={{ uri: backgroundImage || currentUser.backgroundUrl }}
               style={{ width: '100%', height: '100%' }}
               contentFit="cover"
             />
@@ -164,16 +164,6 @@ export default function ProfileScreen() {
               height: 100,
             }}
           />
-
-          {/* Background edit button */}
-          <Pressable
-            onPress={pickBackgroundImage}
-            onLongPress={takeBackgroundPhoto}
-            className="absolute bottom-4 right-4 bg-black/50 rounded-full p-2 flex-row items-center"
-          >
-            <Camera size={16} color="#fff" />
-            <Text className="text-white text-xs ml-1">Edit</Text>
-          </Pressable>
         </View>
 
         {/* Header - absolute positioned over background */}
@@ -262,7 +252,7 @@ export default function ProfileScreen() {
             )}
           </View>
 
-          {/* Quick Actions - 3 across: See on Map, Edit Profile, Change Vibe */}
+          {/* Quick Actions - 2 across: See on Map, Edit Profile */}
           <View className="flex-row justify-center px-4 mt-4 mb-6" style={{ gap: 8 }}>
             {currentUser.locationSharingEnabled && (
               <Pressable
@@ -270,7 +260,7 @@ export default function ProfileScreen() {
                 className="items-center bg-tribes-card border border-tribes-border rounded-xl px-3 py-3 flex-1"
               >
                 <MapPin size={18} color="#FF7B4A" />
-                <Text className="text-white text-xs mt-1">Map</Text>
+                <Text className="text-white text-xs mt-1">See on Map</Text>
               </Pressable>
             )}
 
@@ -279,15 +269,7 @@ export default function ProfileScreen() {
               className="items-center bg-tribes-card border border-tribes-border rounded-xl px-3 py-3 flex-1"
             >
               <Edit3 size={18} color="#FF7B4A" />
-              <Text className="text-white text-xs mt-1">Edit</Text>
-            </Pressable>
-
-            <Pressable
-              onPress={handleChangeVibe}
-              className="items-center bg-tribes-card border border-tribes-border rounded-xl px-3 py-3 flex-1"
-            >
-              <Zap size={18} color="#FF7B4A" />
-              <Text className="text-white text-xs mt-1">Vibe</Text>
+              <Text className="text-white text-xs mt-1">Edit Profile</Text>
             </Pressable>
           </View>
 

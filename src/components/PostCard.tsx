@@ -15,7 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
-import { Heart, MessageCircle, MapPin, X } from 'lucide-react-native';
+import { Plus, MessageCircle, MapPin, X } from 'lucide-react-native';
 import type { Post } from '@/lib/store';
 import { useAppStore } from '@/lib/store';
 import { getTimeAgo, availableReactions } from '@/lib/mock-data';
@@ -56,11 +56,12 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
 
   const handleDoubleTap = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const defaultEmoji = currentUser?.defaultReactionEmoji || '❤️';
     if (!userReaction) {
-      addReaction(post.id, '❤️');
+      addReaction(post.id, defaultEmoji);
     }
     animateHeart();
-  }, [userReaction, post.id, addReaction, animateHeart]);
+  }, [userReaction, post.id, addReaction, animateHeart, currentUser?.defaultReactionEmoji]);
 
   const doubleTapGesture = Gesture.Tap()
     .numberOfTaps(2)
@@ -163,7 +164,7 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
             style={{ width: '100%', aspectRatio: 1 }}
             contentFit="cover"
           />
-          {/* Heart animation overlay */}
+          {/* Reaction animation overlay */}
           <Animated.View
             style={[
               heartAnimatedStyle,
@@ -176,7 +177,7 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
               },
             ]}
           >
-            <Heart size={100} color="#fff" fill="#fff" />
+            <Text style={{ fontSize: 80 }}>{currentUser?.defaultReactionEmoji || '❤️'}</Text>
           </Animated.View>
         </View>
       </GestureDetector>
@@ -201,7 +202,7 @@ export function PostCard({ post, onOpenComments }: PostCardProps) {
                 </View>
               ) : (
                 <View className="w-8 h-8 items-center justify-center">
-                  <Heart size={26} color="#fff" />
+                  <Plus size={26} color="#fff" />
                 </View>
               )}
             </AnimatedPressable>

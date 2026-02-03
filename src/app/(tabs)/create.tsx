@@ -27,15 +27,27 @@ import {
   MessageCircle,
   User as UserIcon,
   Sparkles,
+  Type,
+  Trash2,
+  MapPin,
 } from 'lucide-react-native';
 import { useAppStore } from '@/lib/store';
 import { vibeOptions } from '@/lib/mock-data';
-import type { Post, Story } from '@/lib/store';
+import type { Post, Story, StoryTextOverlay } from '@/lib/store';
 
 const { width } = Dimensions.get('window');
 
 type ContentType = 'post' | 'story';
 type StoryAudience = 'personal' | 'circle' | 'crew';
+type TextOverlay = {
+  text: string;
+  color: string;
+  fontSize: number;
+  position: { x: number; y: number };
+};
+
+const TEXT_COLORS = ['#FFFFFF', '#000000', '#FF7B4A', '#FF4A6B', '#4ADE80', '#00D4FF', '#FBBF24', '#A855F7'];
+const FONT_SIZES = [16, 24, 32, 48];
 
 export default function CreateScreen() {
   const router = useRouter();
@@ -61,6 +73,17 @@ export default function CreateScreen() {
   const [showCrewPicker, setShowCrewPicker] = useState(false);
   const [showVibePicker, setShowVibePicker] = useState(false);
   const [isPosting, setIsPosting] = useState(false);
+
+  // Text overlay state for stories
+  const [textOverlays, setTextOverlays] = useState<TextOverlay[]>([]);
+  const [isAddingText, setIsAddingText] = useState(false);
+  const [currentText, setCurrentText] = useState('');
+  const [currentTextColor, setCurrentTextColor] = useState('#FFFFFF');
+  const [currentFontSize, setCurrentFontSize] = useState(32);
+
+  // Location state
+  const [location, setLocation] = useState('');
+  const [showLocationInput, setShowLocationInput] = useState(false);
 
   const pickImage = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -115,6 +138,7 @@ export default function CreateScreen() {
         imageUrl: imageUri,
         caption: caption.trim(),
         vibeTag: selectedVibe ? { ...selectedVibe, updatedAt: new Date() } : undefined,
+        location: location.trim() || undefined,
         reactions: [],
         comments: [],
         createdAt: new Date(),
@@ -124,6 +148,13 @@ export default function CreateScreen() {
       setPosts([newPost, ...posts]);
     } else {
       // Create new story
+      const storyOverlays: StoryTextOverlay[] = textOverlays.map(o => ({
+        text: o.text,
+        color: o.color,
+        fontSize: o.fontSize,
+        position: o.position,
+      }));
+
       const newStory: Story = {
         id: `story-${Date.now()}`,
         userId: currentUser.id,
@@ -132,6 +163,8 @@ export default function CreateScreen() {
         crewId: storyAudience === 'crew' ? selectedCrewId ?? undefined : undefined,
         mediaUrl: imageUri,
         mediaType: 'image',
+        textOverlays: storyOverlays.length > 0 ? storyOverlays : undefined,
+        location: location.trim() || undefined,
         createdAt: new Date(),
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
         viewedBy: [],
@@ -149,6 +182,11 @@ export default function CreateScreen() {
       setSelectedCircleId(null);
       setSelectedCrewId(null);
       setSelectedVibe(null);
+      setTextOverlays([]);
+      setCurrentText('');
+      setIsAddingText(false);
+      setLocation('');
+      setShowLocationInput(false);
       router.push('/(tabs)');
     }, 500);
   };
@@ -387,8 +425,158 @@ export default function CreateScreen() {
                       }}
                     />
                   )}
+                  {/* Text overlays rendered on image */}
+                  {contentType === 'story' && textOverlays.map((overlay, index) => (
+                    <Pressable
+                      key={index}
+                      onLongPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                        setTextOverlays(prev => prev.filter((_, i) => i !== index));
+                      }}
+                      style={{
+                        position: 'absolute',
+                        top: overlay.position.y,
+                        left: overlay.position.x,
+                        right: 20,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          color: overlay.color,
+                          fontSize: overlay.fontSize,
+                          fontWeight: 'bold',
+                          textShadowColor: 'rgba(0,0,0,0.75)',
+                          textShadowOffset: { width: 1, height: 1 },
+                          textShadowRadius: 3,
+                        }}
+                      >
+                        {overlay.text}
+                      </Text>
+                    </Pressable>
+                  ))}
                 </View>
+
+                {/* Add text button for stories */}
+                {contentType === 'story' && !isAddingText && (
+                  <Pressable
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      setIsAddingText(true);
+                    }}
+                    className="absolute top-6 right-6 bg-black/50 rounded-full p-3"
+                  >
+                    <Type size={20} color="#fff" />
+                  </Pressable>
+                )}
               </View>
+
+              {/* Text editor for stories */}
+              {contentType === 'story' && isAddingText && (
+                <Animated.View
+                  entering={FadeIn.duration(200)}
+                  className="px-4 mb-4"
+                >
+                  <View className="bg-tribes-card border border-tribes-border rounded-2xl p-4">
+                    <View className="flex-row items-center justify-between mb-3">
+                      <Text className="text-white font-semibold">Add Text</Text>
+                      <View className="flex-row items-center" style={{ gap: 12 }}>
+                        <Pressable
+                          onPress={() => {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                            setCurrentText('');
+                            setIsAddingText(false);
+                          }}
+                        >
+                          <Trash2 size={20} color="#78716C" />
+                        </Pressable>
+                        <Pressable
+                          onPress={() => {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                            if (currentText.trim()) {
+                              setTextOverlays(prev => [...prev, {
+                                text: currentText.trim(),
+                                color: currentTextColor,
+                                fontSize: currentFontSize,
+                                position: { x: 20, y: 60 + (prev.length * 50) },
+                              }]);
+                            }
+                            setCurrentText('');
+                            setIsAddingText(false);
+                          }}
+                        >
+                          <Check size={20} color="#FF7B4A" />
+                        </Pressable>
+                      </View>
+                    </View>
+
+                    <TextInput
+                      className="bg-tribes-bg border border-tribes-border rounded-xl px-4 py-3 text-white mb-3"
+                      placeholder="Type your text..."
+                      placeholderTextColor="#78716C"
+                      value={currentText}
+                      onChangeText={setCurrentText}
+                      multiline
+                      autoFocus
+                      style={{ color: currentTextColor, fontSize: Math.min(currentFontSize, 24) }}
+                    />
+
+                    {/* Color picker */}
+                    <Text className="text-tribes-muted text-xs mb-2">Color</Text>
+                    <View className="flex-row mb-3" style={{ gap: 8 }}>
+                      {TEXT_COLORS.map((color) => (
+                        <Pressable
+                          key={color}
+                          onPress={() => {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                            setCurrentTextColor(color);
+                          }}
+                          style={{
+                            width: 28,
+                            height: 28,
+                            borderRadius: 14,
+                            backgroundColor: color,
+                            borderWidth: currentTextColor === color ? 3 : 1,
+                            borderColor: currentTextColor === color ? '#FF7B4A' : '#44403C',
+                          }}
+                        />
+                      ))}
+                    </View>
+
+                    {/* Font size picker */}
+                    <Text className="text-tribes-muted text-xs mb-2">Size</Text>
+                    <View className="flex-row" style={{ gap: 8 }}>
+                      {FONT_SIZES.map((size) => (
+                        <Pressable
+                          key={size}
+                          onPress={() => {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                            setCurrentFontSize(size);
+                          }}
+                          className={`px-3 py-2 rounded-lg ${
+                            currentFontSize === size
+                              ? 'bg-tribes-accent/20 border-tribes-accent'
+                              : 'bg-tribes-bg border-tribes-border'
+                          }`}
+                          style={{ borderWidth: 1 }}
+                        >
+                          <Text
+                            className={currentFontSize === size ? 'text-tribes-accent' : 'text-tribes-muted'}
+                            style={{ fontSize: 12 }}
+                          >
+                            {size}px
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+
+                    {textOverlays.length > 0 && (
+                      <Text className="text-tribes-muted text-xs mt-3">
+                        Long press text on image to remove
+                      </Text>
+                    )}
+                  </View>
+                </Animated.View>
+              )}
 
               {/* Caption (only for posts) */}
               {contentType === 'post' && (
@@ -630,6 +818,84 @@ export default function CreateScreen() {
                   )}
                 </View>
               )}
+
+              {/* Location (for both posts and stories) */}
+              <View className="px-4 mb-4">
+                <Text className="text-tribes-muted text-sm mb-2">Add location (optional)</Text>
+                <Pressable
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setShowLocationInput(!showLocationInput);
+                  }}
+                  className="flex-row items-center justify-between bg-tribes-card border border-tribes-border rounded-2xl px-4 py-4"
+                >
+                  <View className="flex-row items-center">
+                    {location ? (
+                      <>
+                        <MapPin size={20} color="#FF7B4A" />
+                        <Text className="text-white ml-3">{location}</Text>
+                      </>
+                    ) : (
+                      <>
+                        <MapPin size={20} color="#78716C" />
+                        <Text className="text-tribes-muted ml-3">Where are you?</Text>
+                      </>
+                    )}
+                  </View>
+                  <ChevronDown
+                    size={20}
+                    color="#78716C"
+                    style={{
+                      transform: [{ rotate: showLocationInput ? '180deg' : '0deg' }],
+                    }}
+                  />
+                </Pressable>
+
+                {showLocationInput && (
+                  <Animated.View
+                    entering={FadeIn.duration(200)}
+                    exiting={FadeOut.duration(200)}
+                    className="mt-3"
+                  >
+                    <TextInput
+                      className="bg-tribes-bg border border-tribes-border rounded-xl px-4 py-3 text-white"
+                      placeholder="Enter location (e.g., New York, NY)"
+                      placeholderTextColor="#78716C"
+                      value={location}
+                      onChangeText={setLocation}
+                      autoFocus
+                      onSubmitEditing={() => setShowLocationInput(false)}
+                      returnKeyType="done"
+                    />
+                    <View className="flex-row flex-wrap mt-2" style={{ gap: 8 }}>
+                      {['San Francisco', 'New York', 'Los Angeles', 'Miami', 'Chicago'].map((city) => (
+                        <Pressable
+                          key={city}
+                          onPress={() => {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                            setLocation(city);
+                            setShowLocationInput(false);
+                          }}
+                          className="px-3 py-2 rounded-full bg-tribes-card border border-tribes-border"
+                        >
+                          <Text className="text-tribes-muted text-sm">{city}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                    {location && (
+                      <Pressable
+                        onPress={() => {
+                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                          setLocation('');
+                        }}
+                        className="mt-2 py-2 items-center"
+                      >
+                        <Text className="text-tribes-muted text-sm">Clear location</Text>
+                      </Pressable>
+                    )}
+                  </Animated.View>
+                )}
+              </View>
 
               <View className="h-8" />
             </Pressable>

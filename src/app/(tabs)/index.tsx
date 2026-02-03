@@ -4,12 +4,25 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import { Bell } from 'lucide-react-native';
+import { Bell, Users } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useAppStore } from '@/lib/store';
 import { CircleSelector } from '@/components/CircleSelector';
 import { StoryAvatar } from '@/components/StoryAvatar';
 import { PostCard } from '@/components/PostCard';
+
+type StoryItem = {
+  type: 'user' | 'circle' | 'crew';
+  id: string;
+  user?: (typeof import('@/lib/store').useAppStore.getState extends () => infer R ? R extends { stories: (infer S)[] } ? S : never : never)['user'];
+  circleName?: string;
+  crewName?: string;
+  circleIcon?: string;
+  crewIcon?: string;
+  hasUnviewed: boolean;
+  latestCreatedAt: Date;
+  posterUser?: (typeof import('@/lib/store').useAppStore.getState extends () => infer R ? R extends { stories: (infer S)[] } ? S : never : never)['user'];
+};
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -19,6 +32,7 @@ export default function HomeScreen() {
   const posts = useAppStore((s) => s.posts);
   const stories = useAppStore((s) => s.stories);
   const circles = useAppStore((s) => s.circles);
+  const crews = useAppStore((s) => s.crews);
   const selectedCircleId = useAppStore((s) => s.selectedCircleId);
 
   // Filter posts based on selected circle
@@ -35,34 +49,116 @@ export default function HomeScreen() {
     );
   }, [stories, selectedCircleId]);
 
-  // Group stories by user
-  const storyUsers = useMemo(() => {
-    const userMap = new Map<
-      string,
-      { user: (typeof stories)[0]['user']; hasUnviewed: boolean }
-    >();
+  // Group stories by user, circle, or crew - sorted by latest created time
+  const storyItems = useMemo(() => {
+    const items: StoryItem[] = [];
+    const userMap = new Map<string, StoryItem>();
+    const circleMap = new Map<string, StoryItem>();
+    const crewMap = new Map<string, StoryItem>();
 
     filteredStories.forEach((story) => {
-      const existing = userMap.get(story.userId);
       const hasUnviewed = !story.viewedBy.includes(currentUser?.id || '');
+      const createdAt = new Date(story.createdAt);
 
-      if (!existing) {
-        userMap.set(story.userId, { user: story.user, hasUnviewed });
-      } else if (hasUnviewed) {
-        userMap.set(story.userId, { ...existing, hasUnviewed: true });
+      // Circle stories
+      if (story.circleId && !story.crewId) {
+        const circle = circles.find(c => c.id === story.circleId);
+        if (circle) {
+          const existing = circleMap.get(story.circleId);
+          if (!existing) {
+            circleMap.set(story.circleId, {
+              type: 'circle',
+              id: story.circleId,
+              circleName: circle.name,
+              circleIcon: circle.iconUrl,
+              hasUnviewed,
+              latestCreatedAt: createdAt,
+              posterUser: story.user,
+            });
+          } else {
+            if (createdAt > existing.latestCreatedAt) {
+              circleMap.set(story.circleId, {
+                ...existing,
+                latestCreatedAt: createdAt,
+                posterUser: story.user,
+              });
+            }
+            if (hasUnviewed && !existing.hasUnviewed) {
+              circleMap.set(story.circleId, { ...existing, hasUnviewed: true });
+            }
+          }
+        }
+      }
+      // Crew stories
+      else if (story.crewId) {
+        const crew = crews.find(c => c.id === story.crewId);
+        if (crew) {
+          const existing = crewMap.get(story.crewId);
+          if (!existing) {
+            crewMap.set(story.crewId, {
+              type: 'crew',
+              id: story.crewId,
+              crewName: crew.name,
+              crewIcon: crew.iconUrl,
+              hasUnviewed,
+              latestCreatedAt: createdAt,
+              posterUser: story.user,
+            });
+          } else {
+            if (createdAt > existing.latestCreatedAt) {
+              crewMap.set(story.crewId, {
+                ...existing,
+                latestCreatedAt: createdAt,
+                posterUser: story.user,
+              });
+            }
+            if (hasUnviewed && !existing.hasUnviewed) {
+              crewMap.set(story.crewId, { ...existing, hasUnviewed: true });
+            }
+          }
+        }
+      }
+      // Personal stories
+      else {
+        const existing = userMap.get(story.userId);
+        if (!existing) {
+          userMap.set(story.userId, {
+            type: 'user',
+            id: story.userId,
+            user: story.user,
+            hasUnviewed,
+            latestCreatedAt: createdAt,
+          });
+        } else {
+          if (createdAt > existing.latestCreatedAt) {
+            userMap.set(story.userId, { ...existing, latestCreatedAt: createdAt });
+          }
+          if (hasUnviewed && !existing.hasUnviewed) {
+            userMap.set(story.userId, { ...existing, hasUnviewed: true });
+          }
+        }
       }
     });
 
-    return Array.from(userMap.entries()).map(([userId, data]) => ({
-      userId,
-      ...data,
-    }));
-  }, [filteredStories, currentUser?.id]);
+    // Combine all items
+    items.push(...userMap.values());
+    items.push(...circleMap.values());
+    items.push(...crewMap.values());
+
+    // Sort by latest created time (newest first)
+    return items.sort((a, b) => b.latestCreatedAt.getTime() - a.latestCreatedAt.getTime());
+  }, [filteredStories, currentUser?.id, circles, crews]);
 
   const handleOpenStory = useCallback(
-    (userId: string) => {
+    (item: StoryItem) => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      router.push(`/story-viewer?userId=${userId}`);
+      if (item.type === 'user') {
+        router.push(`/story-viewer?userId=${item.id}`);
+      } else if (item.type === 'circle') {
+        router.push(`/story-viewer?circleId=${item.id}`);
+      } else if (item.type === 'crew') {
+        router.push(`/story-viewer?crewId=${item.id}`);
+      }
     },
     [router]
   );
@@ -111,22 +207,139 @@ export default function HomeScreen() {
             </Pressable>
           )}
 
-          {/* Other stories */}
-          {storyUsers.map(({ userId, user, hasUnviewed }) => (
-            <StoryAvatar
-              key={userId}
-              user={user}
-              hasUnviewedStory={hasUnviewed}
-              onPress={() => handleOpenStory(userId)}
-            />
-          ))}
+          {/* Other stories - personal, circle, and crew */}
+          {storyItems.map((item) => {
+            if (item.type === 'user' && item.user) {
+              return (
+                <StoryAvatar
+                  key={`user-${item.id}`}
+                  user={item.user}
+                  hasUnviewedStory={item.hasUnviewed}
+                  onPress={() => handleOpenStory(item)}
+                />
+              );
+            }
+            // Circle story
+            if (item.type === 'circle') {
+              return (
+                <Pressable
+                  key={`circle-${item.id}`}
+                  onPress={() => handleOpenStory(item)}
+                  className="items-center mr-4"
+                >
+                  <View className="relative">
+                    <View
+                      style={{
+                        width: 68,
+                        height: 68,
+                        borderRadius: 34,
+                        padding: 2,
+                        borderWidth: 2,
+                        borderColor: item.hasUnviewed ? '#FF7B4A' : '#44403C',
+                      }}
+                    >
+                      <Image
+                        source={{ uri: item.circleIcon }}
+                        style={{
+                          width: 60,
+                          height: 60,
+                          borderRadius: 30,
+                        }}
+                        contentFit="cover"
+                      />
+                    </View>
+                    {/* Group indicator */}
+                    <View className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-tribes-accent items-center justify-center border-2 border-tribes-bg">
+                      <Users size={12} color="#fff" />
+                    </View>
+                    {/* Poster avatar overlay */}
+                    {item.posterUser && (
+                      <View className="absolute -top-1 -left-1">
+                        <Image
+                          source={{ uri: item.posterUser.avatarUrl }}
+                          style={{
+                            width: 24,
+                            height: 24,
+                            borderRadius: 12,
+                            borderWidth: 2,
+                            borderColor: '#0C0A09',
+                          }}
+                          contentFit="cover"
+                        />
+                      </View>
+                    )}
+                  </View>
+                  <Text className="text-white text-xs mt-1 max-w-16" numberOfLines={1}>
+                    {item.circleName}
+                  </Text>
+                </Pressable>
+              );
+            }
+            // Crew story
+            if (item.type === 'crew') {
+              return (
+                <Pressable
+                  key={`crew-${item.id}`}
+                  onPress={() => handleOpenStory(item)}
+                  className="items-center mr-4"
+                >
+                  <View className="relative">
+                    <View
+                      style={{
+                        width: 68,
+                        height: 68,
+                        borderRadius: 34,
+                        padding: 2,
+                        borderWidth: 2,
+                        borderColor: item.hasUnviewed ? '#00D4FF' : '#44403C',
+                      }}
+                    >
+                      <Image
+                        source={{ uri: item.crewIcon }}
+                        style={{
+                          width: 60,
+                          height: 60,
+                          borderRadius: 30,
+                        }}
+                        contentFit="cover"
+                      />
+                    </View>
+                    {/* Crew indicator */}
+                    <View className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-cyan-400 items-center justify-center border-2 border-tribes-bg">
+                      <Users size={12} color="#fff" />
+                    </View>
+                    {/* Poster avatar overlay */}
+                    {item.posterUser && (
+                      <View className="absolute -top-1 -left-1">
+                        <Image
+                          source={{ uri: item.posterUser.avatarUrl }}
+                          style={{
+                            width: 24,
+                            height: 24,
+                            borderRadius: 12,
+                            borderWidth: 2,
+                            borderColor: '#0C0A09',
+                          }}
+                          contentFit="cover"
+                        />
+                      </View>
+                    )}
+                  </View>
+                  <Text className="text-white text-xs mt-1 max-w-16" numberOfLines={1}>
+                    {item.crewName}
+                  </Text>
+                </Pressable>
+              );
+            }
+            return null;
+          })}
         </ScrollView>
 
         {/* Divider */}
         <View className="h-px bg-tribes-border" />
       </View>
     ),
-    [currentUser, storyUsers, handleOpenStory, router]
+    [currentUser, storyItems, handleOpenStory, router]
   );
 
   const renderPost = useCallback(

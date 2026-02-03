@@ -8,7 +8,6 @@ import {
   ArrowLeft,
   MapPin,
   MessageCircle,
-  Zap,
   Grid3X3,
   Users,
 } from 'lucide-react-native';
@@ -140,7 +139,7 @@ export default function UserProfileScreen() {
                 className="items-center bg-tribes-card border border-tribes-border rounded-2xl px-6 py-4"
               >
                 <MapPin size={24} color="#FF7B4A" />
-                <Text className="text-white text-sm mt-2">Map</Text>
+                <Text className="text-white text-sm mt-2">See on Map</Text>
               </Pressable>
             )}
 
@@ -150,16 +149,6 @@ export default function UserProfileScreen() {
             >
               <MessageCircle size={24} color="#fff" />
               <Text className="text-white text-sm mt-2">Message</Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              }}
-              className="items-center bg-tribes-card border border-tribes-border rounded-2xl px-6 py-4"
-            >
-              <Zap size={24} color="#FF7B4A" />
-              <Text className="text-white text-sm mt-2">Vibe</Text>
             </Pressable>
           </View>
 

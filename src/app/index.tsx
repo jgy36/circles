@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, Redirect } from 'expo-router';
@@ -10,11 +10,174 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withTiming,
+  withDelay,
+  withSequence,
   Easing,
+  interpolate,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { Users, Shield, MapPin } from 'lucide-react-native';
 import { useAppStore } from '@/lib/store';
+
+const { width } = Dimensions.get('window');
+
+// Animated circle component
+function FloatingCircle({
+  size,
+  initialX,
+  initialY,
+  delay,
+  color
+}: {
+  size: number;
+  initialX: number;
+  initialY: number;
+  delay: number;
+  color: string;
+}) {
+  const translateY = useSharedValue(0);
+  const translateX = useSharedValue(0);
+  const scale = useSharedValue(0);
+  const opacity = useSharedValue(0);
+
+  useEffect(() => {
+    // Entrance animation
+    scale.value = withDelay(delay, withTiming(1, { duration: 800 }));
+    opacity.value = withDelay(delay, withTiming(0.6, { duration: 800 }));
+
+    // Floating animation
+    translateY.value = withDelay(
+      delay,
+      withRepeat(
+        withSequence(
+          withTiming(-15, { duration: 2000, easing: Easing.inOut(Easing.ease) }),
+          withTiming(15, { duration: 2000, easing: Easing.inOut(Easing.ease) })
+        ),
+        -1,
+        true
+      )
+    );
+
+    translateX.value = withDelay(
+      delay,
+      withRepeat(
+        withSequence(
+          withTiming(10, { duration: 3000, easing: Easing.inOut(Easing.ease) }),
+          withTiming(-10, { duration: 3000, easing: Easing.inOut(Easing.ease) })
+        ),
+        -1,
+        true
+      )
+    );
+  }, []);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: translateY.value },
+      { translateX: translateX.value },
+      { scale: scale.value },
+    ],
+    opacity: opacity.value,
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        animatedStyle,
+        {
+          position: 'absolute',
+          left: initialX,
+          top: initialY,
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          borderWidth: 2,
+          borderColor: color,
+          backgroundColor: `${color}15`,
+        },
+      ]}
+    />
+  );
+}
+
+// Concentric circles for logo
+function ConcentricCircles() {
+  const rotation = useSharedValue(0);
+  const pulse = useSharedValue(1);
+
+  useEffect(() => {
+    rotation.value = withRepeat(
+      withTiming(360, { duration: 20000, easing: Easing.linear }),
+      -1,
+      false
+    );
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1.1, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
+        withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.ease) })
+      ),
+      -1,
+      true
+    );
+  }, []);
+
+  const outerStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${rotation.value}deg` }, { scale: pulse.value }],
+  }));
+
+  const innerStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${-rotation.value * 0.5}deg` }],
+  }));
+
+  return (
+    <View className="items-center justify-center mb-6">
+      {/* Outer ring */}
+      <Animated.View
+        style={[
+          outerStyle,
+          {
+            width: 100,
+            height: 100,
+            borderRadius: 50,
+            borderWidth: 2,
+            borderColor: '#FF7B4A',
+            borderStyle: 'dashed',
+            position: 'absolute',
+          },
+        ]}
+      />
+      {/* Middle ring */}
+      <Animated.View
+        style={[
+          innerStyle,
+          {
+            width: 80,
+            height: 80,
+            borderRadius: 40,
+            borderWidth: 2,
+            borderColor: '#FF7B4A80',
+            position: 'absolute',
+          },
+        ]}
+      />
+      {/* Inner circle with gradient */}
+      <LinearGradient
+        colors={['#FF7B4A', '#FF4A6B']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{
+          width: 60,
+          height: 60,
+          borderRadius: 30,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <View className="w-8 h-8 rounded-full bg-white/20" />
+      </LinearGradient>
+    </View>
+  );
+}
 
 export default function WelcomeScreen() {
   const router = useRouter();
@@ -22,10 +185,19 @@ export default function WelcomeScreen() {
   const isOnboarded = useAppStore((s) => s.isOnboarded);
 
   const glowOpacity = useSharedValue(0.3);
+  const glowScale = useSharedValue(1);
 
   useEffect(() => {
     glowOpacity.value = withRepeat(
-      withTiming(0.8, { duration: 2000, easing: Easing.inOut(Easing.ease) }),
+      withTiming(0.7, { duration: 2500, easing: Easing.inOut(Easing.ease) }),
+      -1,
+      true
+    );
+    glowScale.value = withRepeat(
+      withSequence(
+        withTiming(1.2, { duration: 3000, easing: Easing.inOut(Easing.ease) }),
+        withTiming(1, { duration: 3000, easing: Easing.inOut(Easing.ease) })
+      ),
       -1,
       true
     );
@@ -33,6 +205,7 @@ export default function WelcomeScreen() {
 
   const glowStyle = useAnimatedStyle(() => ({
     opacity: glowOpacity.value,
+    transform: [{ scale: glowScale.value }],
   }));
 
   // Redirect if already authenticated
@@ -65,9 +238,10 @@ export default function WelcomeScreen() {
 
   return (
     <View className="flex-1 bg-tribes-bg">
-      {/* Background gradient */}
+      {/* Background gradient - deeper, more modern */}
       <LinearGradient
-        colors={['#FF7B4A30', '#0C0A09', '#0C0A09']}
+        colors={['#1a0a1e', '#0C0A09', '#0a0f14']}
+        locations={[0, 0.5, 1]}
         style={{
           position: 'absolute',
           top: 0,
@@ -77,35 +251,40 @@ export default function WelcomeScreen() {
         }}
       />
 
-      {/* Animated glow */}
+      {/* Animated floating circles background */}
+      <FloatingCircle size={120} initialX={-30} initialY={80} delay={0} color="#FF7B4A" />
+      <FloatingCircle size={80} initialX={width - 60} initialY={150} delay={200} color="#FF4A6B" />
+      <FloatingCircle size={60} initialX={40} initialY={300} delay={400} color="#FF7B4A" />
+      <FloatingCircle size={100} initialX={width - 100} initialY={400} delay={300} color="#FF6B9D" />
+      <FloatingCircle size={50} initialX={width / 2 - 25} initialY={500} delay={500} color="#FF7B4A" />
+
+      {/* Animated glow - centered behind logo */}
       <Animated.View
         style={[
           glowStyle,
           {
             position: 'absolute',
-            top: -100,
-            left: '50%',
-            marginLeft: -150,
-            width: 300,
-            height: 300,
-            borderRadius: 150,
+            top: 100,
+            left: width / 2 - 100,
+            width: 200,
+            height: 200,
+            borderRadius: 100,
             backgroundColor: '#FF7B4A',
-            filter: 'blur(100px)',
           },
         ]}
       />
 
       <SafeAreaView className="flex-1">
-        <View className="flex-1 px-6 pt-16">
+        <View className="flex-1 px-6 pt-12">
           {/* Logo & Title */}
           <Animated.View
             entering={FadeInDown.delay(100).duration(800)}
             className="items-center"
           >
-            <View className="w-20 h-20 rounded-3xl bg-tribes-accent items-center justify-center mb-6">
-              <Text className="text-4xl">🔥</Text>
-            </View>
-            <Text className="text-5xl font-bold text-white mb-2">Tribes</Text>
+            <ConcentricCircles />
+            <Text className="text-5xl font-bold text-white mb-2 tracking-tight">
+              Circlez
+            </Text>
             <Text className="text-lg text-tribes-muted text-center">
               Your inner circle, amplified
             </Text>
@@ -114,15 +293,23 @@ export default function WelcomeScreen() {
           {/* Features */}
           <Animated.View
             entering={FadeInUp.delay(400).duration(800)}
-            className="mt-16"
+            className="mt-12"
           >
             {features.map((feature, index) => (
-              <View
+              <Animated.View
                 key={feature.title}
-                className="flex-row items-center mb-6"
+                entering={FadeInUp.delay(500 + index * 100).duration(600)}
+                className="flex-row items-center mb-5"
               >
-                <View className="w-12 h-12 rounded-2xl bg-tribes-card border border-tribes-border items-center justify-center mr-4">
-                  <feature.icon size={24} color="#FF7B4A" />
+                <View
+                  className="w-12 h-12 rounded-full items-center justify-center mr-4"
+                  style={{
+                    borderWidth: 1.5,
+                    borderColor: '#FF7B4A40',
+                    backgroundColor: '#FF7B4A10',
+                  }}
+                >
+                  <feature.icon size={22} color="#FF7B4A" />
                 </View>
                 <View className="flex-1">
                   <Text className="text-white font-semibold text-lg">
@@ -132,29 +319,39 @@ export default function WelcomeScreen() {
                     {feature.description}
                   </Text>
                 </View>
-              </View>
+              </Animated.View>
             ))}
           </Animated.View>
 
           {/* CTA Buttons */}
           <Animated.View
-            entering={FadeInUp.delay(600).duration(800)}
+            entering={FadeInUp.delay(800).duration(800)}
             className="mt-auto mb-8"
           >
             <Pressable
               onPress={handleGetStarted}
-              className="bg-tribes-accent py-4 rounded-2xl items-center mb-4"
               style={{
                 shadowColor: '#FF7B4A',
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.4,
-                shadowRadius: 12,
-                elevation: 8,
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.5,
+                shadowRadius: 16,
+                elevation: 12,
               }}
             >
-              <Text className="text-white text-lg font-semibold">
-                Get Started
-              </Text>
+              <LinearGradient
+                colors={['#FF7B4A', '#FF4A6B']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={{
+                  paddingVertical: 18,
+                  borderRadius: 28,
+                  alignItems: 'center',
+                }}
+              >
+                <Text className="text-white text-lg font-semibold">
+                  Get Started
+                </Text>
+              </LinearGradient>
             </Pressable>
 
             <Pressable
@@ -162,7 +359,7 @@ export default function WelcomeScreen() {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 router.push('/phone-auth');
               }}
-              className="py-4 items-center"
+              className="py-4 items-center mt-2"
             >
               <Text className="text-tribes-muted">
                 Already have an account?{' '}

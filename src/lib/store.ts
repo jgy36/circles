@@ -14,6 +14,7 @@ export type User = {
   displayName: string;
   username: string;
   avatarUrl: string;
+  backgroundUrl?: string;
   vibeStatus: VibeStatus | null;
   locationSharingEnabled: boolean;
   lastLocation?: {
@@ -21,6 +22,7 @@ export type User = {
     longitude: number;
     updatedAt: Date;
   };
+  defaultReactionEmoji?: string;
 };
 
 export type Circle = {
@@ -73,6 +75,13 @@ export type Post = {
   createdAt: Date;
 };
 
+export type StoryTextOverlay = {
+  text: string;
+  color: string;
+  fontSize: number;
+  position: { x: number; y: number };
+};
+
 export type Story = {
   id: string;
   userId: string;
@@ -81,9 +90,17 @@ export type Story = {
   crewId?: string;
   mediaUrl: string;
   mediaType: 'image' | 'video';
+  textOverlays?: StoryTextOverlay[];
+  location?: string;
   createdAt: Date;
   expiresAt: Date;
   viewedBy: string[];
+};
+
+export type MessageReaction = {
+  emoji: string;
+  userId: string;
+  createdAt: Date;
 };
 
 export type Message = {
@@ -93,6 +110,7 @@ export type Message = {
   text: string;
   createdAt: Date;
   readBy: string[];
+  reactions?: MessageReaction[];
 };
 
 export type Chat = {
@@ -147,6 +165,8 @@ interface AppState {
   // Chat Actions
   sendMessage: (chatId: string, text: string) => void;
   markChatRead: (chatId: string) => void;
+  addMessageReaction: (chatId: string, messageId: string, emoji: string) => void;
+  removeMessageReaction: (chatId: string, messageId: string) => void;
   getOrCreateDmChat: (otherUserId: string) => Chat | null;
   createNewChat: (type: 'circle' | 'crew' | 'dm', options: { circleId?: string; crewId?: string; userId?: string }) => Chat | null;
 
@@ -319,6 +339,60 @@ export const useAppStore = create<AppState>((set, get) => ({
               ? msg.readBy
               : [...msg.readBy, currentUser.id],
           })),
+        };
+      }),
+    });
+  },
+
+  addMessageReaction: (chatId, messageId, emoji) => {
+    const { chats, currentUser } = get();
+    if (!currentUser) return;
+
+    set({
+      chats: chats.map((chat) => {
+        if (chat.id !== chatId) return chat;
+        return {
+          ...chat,
+          messages: chat.messages.map((msg) => {
+            if (msg.id !== messageId) return msg;
+
+            // Remove existing reaction from user
+            const existingReactions = msg.reactions || [];
+            const filteredReactions = existingReactions.filter(
+              (r) => r.userId !== currentUser.id
+            );
+
+            return {
+              ...msg,
+              reactions: [
+                ...filteredReactions,
+                { userId: currentUser.id, emoji, createdAt: new Date() },
+              ],
+            };
+          }),
+        };
+      }),
+    });
+  },
+
+  removeMessageReaction: (chatId, messageId) => {
+    const { chats, currentUser } = get();
+    if (!currentUser) return;
+
+    set({
+      chats: chats.map((chat) => {
+        if (chat.id !== chatId) return chat;
+        return {
+          ...chat,
+          messages: chat.messages.map((msg) => {
+            if (msg.id !== messageId) return msg;
+            return {
+              ...msg,
+              reactions: (msg.reactions || []).filter(
+                (r) => r.userId !== currentUser.id
+              ),
+            };
+          }),
         };
       }),
     });

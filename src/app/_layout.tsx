@@ -1,4 +1,4 @@
-import { DarkTheme, ThemeProvider } from '@react-navigation/native';
+import { ThemeProvider as NavigationThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -7,13 +7,13 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useEffect, useState } from 'react';
 import { useAppStore } from '@/lib/store';
+import { ThemeProvider, useTheme, useNavigationTheme } from '@/lib/theme-context';
 import {
   mockCircles,
   mockCrews,
   mockPosts,
   mockStories,
   mockChats,
-  mockCurrentUser,
 } from '@/lib/mock-data';
 
 export const unstable_settings = {
@@ -25,27 +25,17 @@ SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
-// Custom dark theme for Tribes
-const TribesTheme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    primary: '#FF7B4A',
-    background: '#0C0A09',
-    card: '#1C1917',
-    text: '#FAFAF9',
-    border: '#292524',
-    notification: '#FF7B4A',
-  },
-};
-
 function RootLayoutNav() {
+  const navigationTheme = useNavigationTheme();
+  const { colors, themeId } = useTheme();
+
   return (
-    <ThemeProvider value={TribesTheme}>
+    <NavigationThemeProvider value={navigationTheme}>
+      <StatusBar style={themeId === 'light' ? 'dark' : 'light'} />
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: '#0C0A09' },
+          contentStyle: { backgroundColor: colors.bg },
           animation: 'slide_from_right',
         }}
       >
@@ -93,8 +83,14 @@ function RootLayoutNav() {
             animation: 'slide_from_bottom',
           }}
         />
+        <Stack.Screen
+          name="preferences"
+          options={{
+            animation: 'slide_from_right',
+          }}
+        />
       </Stack>
-    </ThemeProvider>
+    </NavigationThemeProvider>
   );
 }
 
@@ -138,8 +134,9 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <KeyboardProvider>
-          <StatusBar style="light" />
-          <RootLayoutNav />
+          <ThemeProvider>
+            <RootLayoutNav />
+          </ThemeProvider>
         </KeyboardProvider>
       </GestureHandlerRootView>
     </QueryClientProvider>

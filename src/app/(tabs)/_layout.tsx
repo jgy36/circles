@@ -1,8 +1,7 @@
 import React from 'react';
-import { View, Pressable } from 'react-native';
+import { View } from 'react-native';
 import { Tabs } from 'expo-router';
-import { Home, Map, Plus, MessageCircle, User } from 'lucide-react-native';
-import { BlurView } from 'expo-blur';
+import { Home, Map, Plus, MessageSquare, User } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 
 type TabIconProps = {
@@ -95,7 +94,7 @@ export default function TabLayout() {
         name="circles"
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon focused={focused} Icon={MessageCircle} />
+            <TabIcon focused={focused} Icon={MessageSquare} />
           ),
         }}
         listeners={{

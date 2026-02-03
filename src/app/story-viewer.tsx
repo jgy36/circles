@@ -20,7 +20,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
-import { X, Send, ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { X, Send, ChevronLeft, ChevronRight, MapPin } from 'lucide-react-native';
 import { useAppStore } from '@/lib/store';
 import { getTimeAgo } from '@/lib/mock-data';
 
@@ -213,6 +213,32 @@ export default function StoryViewerScreen() {
             contentFit="cover"
           />
 
+          {/* Text Overlays */}
+          {currentStory.textOverlays?.map((overlay, index) => (
+            <View
+              key={index}
+              style={{
+                position: 'absolute',
+                top: overlay.position.y,
+                left: overlay.position.x,
+                right: 20,
+              }}
+            >
+              <Text
+                style={{
+                  color: overlay.color,
+                  fontSize: overlay.fontSize,
+                  fontWeight: 'bold',
+                  textShadowColor: 'rgba(0,0,0,0.75)',
+                  textShadowOffset: { width: 1, height: 1 },
+                  textShadowRadius: 3,
+                }}
+              >
+                {overlay.text}
+              </Text>
+            </View>
+          ))}
+
           {/* Overlay */}
           <View
             style={{
@@ -254,9 +280,20 @@ export default function StoryViewerScreen() {
                   <Text className="text-white font-semibold">
                     {currentStory.user.displayName}
                   </Text>
-                  <Text className="text-white/70 text-sm">
-                    {getTimeAgo(currentStory.createdAt)}
-                  </Text>
+                  <View className="flex-row items-center">
+                    <Text className="text-white/70 text-sm">
+                      {getTimeAgo(currentStory.createdAt)}
+                    </Text>
+                    {currentStory.location && (
+                      <>
+                        <Text className="text-white/70 text-sm mx-1">•</Text>
+                        <MapPin size={12} color="rgba(255,255,255,0.7)" />
+                        <Text className="text-white/70 text-sm ml-1">
+                          {currentStory.location}
+                        </Text>
+                      </>
+                    )}
+                  </View>
                 </View>
                 <Pressable onPress={handleClose} className="p-2">
                   <X size={24} color="#fff" />

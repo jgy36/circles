@@ -20,26 +20,21 @@ import {
   Sun,
   Moon,
   Check,
+  Sliders,
 } from 'lucide-react-native';
 import { useAppStore } from '@/lib/store';
+import { useTheme, themes, ThemeId } from '@/lib/theme-context';
 
 type SettingsSection = 'main' | 'notifications' | 'location' | 'privacy' | 'help' | 'appearance';
 
-type ThemeOption = 'dark' | 'light' | 'sunset' | 'ocean' | 'forest';
-
-const themeOptions: { id: ThemeOption; name: string; colors: { bg: string; accent: string; card: string } }[] = [
-  { id: 'dark', name: 'Dark', colors: { bg: '#0C0A09', accent: '#FF7B4A', card: '#1C1917' } },
-  { id: 'light', name: 'Light', colors: { bg: '#FAFAFA', accent: '#FF7B4A', card: '#FFFFFF' } },
-  { id: 'sunset', name: 'Sunset', colors: { bg: '#1A1025', accent: '#FF6B9D', card: '#2D1B3D' } },
-  { id: 'ocean', name: 'Ocean', colors: { bg: '#0A1628', accent: '#00D4FF', card: '#152238' } },
-  { id: 'forest', name: 'Forest', colors: { bg: '#0D1A0F', accent: '#4ADE80', card: '#1A2F1C' } },
-];
+const themeOptions = Object.values(themes);
 
 export default function SettingsScreen() {
   const router = useRouter();
   const setAuthenticated = useAppStore((s) => s.setAuthenticated);
   const setOnboarded = useAppStore((s) => s.setOnboarded);
   const setCurrentUser = useAppStore((s) => s.setCurrentUser);
+  const { colors, themeId, setThemeId } = useTheme();
 
   const [section, setSection] = useState<SettingsSection>('main');
 
@@ -64,8 +59,6 @@ export default function SettingsScreen() {
     joinMethod: 'invite' as 'invite' | 'username',
     canMessage: 'circles' as 'circles' | 'mutual' | 'nobody',
   });
-
-  const [selectedTheme, setSelectedTheme] = useState<ThemeOption>('dark');
 
   const handleBack = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -103,8 +96,8 @@ export default function SettingsScreen() {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onValueChange(val);
       }}
-      trackColor={{ false: '#292524', true: '#FF7B4A80' }}
-      thumbColor={value ? '#FF7B4A' : '#78716C'}
+      trackColor={{ false: colors.border, true: `${colors.accent}80` }}
+      thumbColor={value ? colors.accent : colors.muted}
     />
   );
 
@@ -115,7 +108,7 @@ export default function SettingsScreen() {
     onChange: (value: string) => void
   ) => (
     <View className="mb-4">
-      <Text className="text-tribes-muted text-sm mb-2">{label}</Text>
+      <Text style={{ color: colors.muted }} className="text-sm mb-2">{label}</Text>
       <View className="flex-row" style={{ gap: 8 }}>
         {options.map((option) => (
           <Pressable
@@ -124,16 +117,18 @@ export default function SettingsScreen() {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onChange(option.value);
             }}
-            className={`flex-1 py-3 rounded-xl items-center ${
-              currentValue === option.value
-                ? 'bg-tribes-accent'
-                : 'bg-tribes-card border border-tribes-border'
-            }`}
+            className="flex-1 py-3 rounded-xl items-center"
+            style={{
+              backgroundColor: currentValue === option.value ? colors.accent : colors.card,
+              borderWidth: currentValue === option.value ? 0 : 1,
+              borderColor: colors.border,
+            }}
           >
             <Text
-              className={`font-medium ${
-                currentValue === option.value ? 'text-white' : 'text-tribes-muted'
-              }`}
+              className="font-medium"
+              style={{
+                color: currentValue === option.value ? '#fff' : colors.muted,
+              }}
             >
               {option.label}
             </Text>
@@ -146,13 +141,13 @@ export default function SettingsScreen() {
   // Notifications Section
   if (section === 'notifications') {
     return (
-      <View className="flex-1 bg-tribes-bg">
+      <View className="flex-1" style={{ backgroundColor: colors.bg }}>
         <SafeAreaView edges={['top']} className="flex-1">
-          <View className="flex-row items-center px-4 py-3 border-b border-tribes-border">
+          <View className="flex-row items-center px-4 py-3 border-b" style={{ borderColor: colors.border }}>
             <Pressable onPress={handleBack} className="mr-4">
-              <ArrowLeft size={24} color="#fff" />
+              <ArrowLeft size={24} color={colors.text} />
             </Pressable>
-            <Text className="text-white font-semibold text-lg">Notifications</Text>
+            <Text style={{ color: colors.text }} className="font-semibold text-lg">Notifications</Text>
           </View>
 
           <ScrollView className="flex-1 px-4 py-6">
@@ -166,11 +161,12 @@ export default function SettingsScreen() {
             ].map((item) => (
               <View
                 key={item.key}
-                className="flex-row items-center justify-between py-4 border-b border-tribes-border"
+                className="flex-row items-center justify-between py-4 border-b"
+                style={{ borderColor: colors.border }}
               >
                 <View className="flex-row items-center">
-                  <item.icon size={20} color="#78716C" />
-                  <Text className="text-white ml-3">{item.label}</Text>
+                  <item.icon size={20} color={colors.muted} />
+                  <Text style={{ color: colors.text }} className="ml-3">{item.label}</Text>
                 </View>
                 {renderSwitch(
                   notifications[item.key as keyof typeof notifications],
@@ -188,20 +184,20 @@ export default function SettingsScreen() {
   // Location Section
   if (section === 'location') {
     return (
-      <View className="flex-1 bg-tribes-bg">
+      <View className="flex-1" style={{ backgroundColor: colors.bg }}>
         <SafeAreaView edges={['top']} className="flex-1">
-          <View className="flex-row items-center px-4 py-3 border-b border-tribes-border">
+          <View className="flex-row items-center px-4 py-3 border-b" style={{ borderColor: colors.border }}>
             <Pressable onPress={handleBack} className="mr-4">
-              <ArrowLeft size={24} color="#fff" />
+              <ArrowLeft size={24} color={colors.text} />
             </Pressable>
-            <Text className="text-white font-semibold text-lg">Location</Text>
+            <Text style={{ color: colors.text }} className="font-semibold text-lg">Location</Text>
           </View>
 
           <ScrollView className="flex-1 px-4 py-6">
-            <View className="flex-row items-center justify-between py-4 border-b border-tribes-border mb-6">
+            <View className="flex-row items-center justify-between py-4 border-b mb-6" style={{ borderColor: colors.border }}>
               <View>
-                <Text className="text-white font-medium">Location Sharing</Text>
-                <Text className="text-tribes-muted text-sm mt-1">
+                <Text style={{ color: colors.text }} className="font-medium">Location Sharing</Text>
+                <Text style={{ color: colors.muted }} className="text-sm mt-1">
                   Let friends see where you are
                 </Text>
               </View>
@@ -266,32 +262,33 @@ export default function SettingsScreen() {
   // Appearance Section
   if (section === 'appearance') {
     return (
-      <View className="flex-1 bg-tribes-bg">
+      <View className="flex-1" style={{ backgroundColor: colors.bg }}>
         <SafeAreaView edges={['top']} className="flex-1">
-          <View className="flex-row items-center px-4 py-3 border-b border-tribes-border">
+          <View className="flex-row items-center px-4 py-3 border-b" style={{ borderColor: colors.border }}>
             <Pressable onPress={handleBack} className="mr-4">
-              <ArrowLeft size={24} color="#fff" />
+              <ArrowLeft size={24} color={colors.text} />
             </Pressable>
-            <Text className="text-white font-semibold text-lg">Appearance</Text>
+            <Text style={{ color: colors.text }} className="font-semibold text-lg">Appearance</Text>
           </View>
 
           <ScrollView className="flex-1 px-4 py-6">
-            <Text className="text-tribes-muted text-sm mb-4">Choose a theme</Text>
+            <Text style={{ color: colors.muted }} className="text-sm mb-4">Choose a theme</Text>
 
             <View style={{ gap: 12 }}>
               {themeOptions.map((theme) => {
-                const isSelected = selectedTheme === theme.id;
+                const isSelected = themeId === theme.id;
                 return (
                   <Pressable
                     key={theme.id}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                      setSelectedTheme(theme.id);
+                      setThemeId(theme.id);
                     }}
-                    className={`flex-row items-center p-4 rounded-2xl border ${
-                      isSelected ? 'border-tribes-accent' : 'border-tribes-border'
-                    }`}
-                    style={{ backgroundColor: theme.colors.bg }}
+                    className="flex-row items-center p-4 rounded-2xl border"
+                    style={{
+                      backgroundColor: theme.colors.bg,
+                      borderColor: isSelected ? colors.accent : theme.colors.border,
+                    }}
                   >
                     {/* Theme preview */}
                     <View
@@ -306,7 +303,7 @@ export default function SettingsScreen() {
                     </View>
 
                     <View className="flex-1">
-                      <Text style={{ color: theme.id === 'light' ? '#1C1917' : '#fff', fontWeight: '600' }}>
+                      <Text style={{ color: theme.colors.text, fontWeight: '600' }}>
                         {theme.name}
                       </Text>
                       <View className="flex-row mt-2" style={{ gap: 6 }}>
@@ -326,7 +323,7 @@ export default function SettingsScreen() {
                     </View>
 
                     {isSelected && (
-                      <View className="w-8 h-8 rounded-full bg-tribes-accent items-center justify-center">
+                      <View className="w-8 h-8 rounded-full items-center justify-center" style={{ backgroundColor: colors.accent }}>
                         <Check size={18} color="#fff" />
                       </View>
                     )}
@@ -335,7 +332,7 @@ export default function SettingsScreen() {
               })}
             </View>
 
-            <Text className="text-tribes-muted text-sm mt-6 text-center">
+            <Text style={{ color: colors.muted }} className="text-sm mt-6 text-center">
               Theme changes will apply across the app
             </Text>
           </ScrollView>
@@ -347,13 +344,13 @@ export default function SettingsScreen() {
   // Privacy Section
   if (section === 'privacy') {
     return (
-      <View className="flex-1 bg-tribes-bg">
+      <View className="flex-1" style={{ backgroundColor: colors.bg }}>
         <SafeAreaView edges={['top']} className="flex-1">
-          <View className="flex-row items-center px-4 py-3 border-b border-tribes-border">
+          <View className="flex-row items-center px-4 py-3 border-b" style={{ borderColor: colors.border }}>
             <Pressable onPress={handleBack} className="mr-4">
-              <ArrowLeft size={24} color="#fff" />
+              <ArrowLeft size={24} color={colors.text} />
             </Pressable>
-            <Text className="text-white font-semibold text-lg">Privacy</Text>
+            <Text style={{ color: colors.text }} className="font-semibold text-lg">Privacy</Text>
           </View>
 
           <ScrollView className="flex-1 px-4 py-6">
@@ -386,12 +383,12 @@ export default function SettingsScreen() {
                 })
             )}
 
-            <Pressable className="flex-row items-center justify-between py-4 border-b border-tribes-border mt-4">
+            <Pressable className="flex-row items-center justify-between py-4 border-b mt-4" style={{ borderColor: colors.border }}>
               <View className="flex-row items-center">
-                <Lock size={20} color="#78716C" />
-                <Text className="text-white ml-3">Blocked Users</Text>
+                <Lock size={20} color={colors.muted} />
+                <Text style={{ color: colors.text }} className="ml-3">Blocked Users</Text>
               </View>
-              <ChevronRight size={20} color="#78716C" />
+              <ChevronRight size={20} color={colors.muted} />
             </Pressable>
           </ScrollView>
         </SafeAreaView>
@@ -421,51 +418,52 @@ export default function SettingsScreen() {
     ];
 
     return (
-      <View className="flex-1 bg-tribes-bg">
+      <View className="flex-1" style={{ backgroundColor: colors.bg }}>
         <SafeAreaView edges={['top']} className="flex-1">
-          <View className="flex-row items-center px-4 py-3 border-b border-tribes-border">
+          <View className="flex-row items-center px-4 py-3 border-b" style={{ borderColor: colors.border }}>
             <Pressable onPress={handleBack} className="mr-4">
-              <ArrowLeft size={24} color="#fff" />
+              <ArrowLeft size={24} color={colors.text} />
             </Pressable>
-            <Text className="text-white font-semibold text-lg">Help & Support</Text>
+            <Text style={{ color: colors.text }} className="font-semibold text-lg">Help & Support</Text>
           </View>
 
           <ScrollView className="flex-1 px-4 py-6">
-            <Text className="text-tribes-muted text-sm mb-4">
+            <Text style={{ color: colors.muted }} className="text-sm mb-4">
               Frequently Asked Questions
             </Text>
 
             {faqItems.map((item, index) => (
               <View
                 key={index}
-                className="bg-tribes-card border border-tribes-border rounded-xl p-4 mb-3"
+                className="rounded-xl p-4 mb-3 border"
+                style={{ backgroundColor: colors.card, borderColor: colors.border }}
               >
-                <Text className="text-white font-medium mb-2">{item.q}</Text>
-                <Text className="text-tribes-muted">{item.a}</Text>
+                <Text style={{ color: colors.text }} className="font-medium mb-2">{item.q}</Text>
+                <Text style={{ color: colors.muted }}>{item.a}</Text>
               </View>
             ))}
 
             <View className="mt-6">
-              <Pressable className="flex-row items-center justify-between py-4 border-b border-tribes-border">
-                <Text className="text-white">Contact Support</Text>
-                <ChevronRight size={20} color="#78716C" />
+              <Pressable className="flex-row items-center justify-between py-4 border-b" style={{ borderColor: colors.border }}>
+                <Text style={{ color: colors.text }}>Contact Support</Text>
+                <ChevronRight size={20} color={colors.muted} />
               </Pressable>
-              <Pressable className="flex-row items-center justify-between py-4 border-b border-tribes-border">
-                <Text className="text-white">Report a Bug</Text>
-                <ChevronRight size={20} color="#78716C" />
+              <Pressable className="flex-row items-center justify-between py-4 border-b" style={{ borderColor: colors.border }}>
+                <Text style={{ color: colors.text }}>Report a Bug</Text>
+                <ChevronRight size={20} color={colors.muted} />
               </Pressable>
-              <Pressable className="flex-row items-center justify-between py-4 border-b border-tribes-border">
-                <Text className="text-white">Terms of Service</Text>
-                <ChevronRight size={20} color="#78716C" />
+              <Pressable className="flex-row items-center justify-between py-4 border-b" style={{ borderColor: colors.border }}>
+                <Text style={{ color: colors.text }}>Terms of Service</Text>
+                <ChevronRight size={20} color={colors.muted} />
               </Pressable>
-              <Pressable className="flex-row items-center justify-between py-4 border-b border-tribes-border">
-                <Text className="text-white">Privacy Policy</Text>
-                <ChevronRight size={20} color="#78716C" />
+              <Pressable className="flex-row items-center justify-between py-4 border-b" style={{ borderColor: colors.border }}>
+                <Text style={{ color: colors.text }}>Privacy Policy</Text>
+                <ChevronRight size={20} color={colors.muted} />
               </Pressable>
             </View>
 
-            <Text className="text-tribes-muted text-center mt-8">
-              Tribes v1.0.0
+            <Text style={{ color: colors.muted }} className="text-center mt-8">
+              Circlez v1.0.0
             </Text>
           </ScrollView>
         </SafeAreaView>
@@ -475,13 +473,13 @@ export default function SettingsScreen() {
 
   // Main Settings
   return (
-    <View className="flex-1 bg-tribes-bg">
+    <View className="flex-1" style={{ backgroundColor: colors.bg }}>
       <SafeAreaView edges={['top']} className="flex-1">
-        <View className="flex-row items-center px-4 py-3 border-b border-tribes-border">
+        <View className="flex-row items-center px-4 py-3 border-b" style={{ borderColor: colors.border }}>
           <Pressable onPress={handleBack} className="mr-4">
-            <ArrowLeft size={24} color="#fff" />
+            <ArrowLeft size={24} color={colors.text} />
           </Pressable>
-          <Text className="text-white font-semibold text-lg">Settings</Text>
+          <Text style={{ color: colors.text }} className="font-semibold text-lg">Settings</Text>
         </View>
 
         <ScrollView className="flex-1 px-4 py-6">
@@ -489,36 +487,60 @@ export default function SettingsScreen() {
             {
               icon: Palette,
               label: 'Appearance',
-              section: 'appearance' as const,
+              section: 'appearance' as SettingsSection,
+              onPress: undefined as (() => void) | undefined,
             },
             {
               icon: Bell,
               label: 'Notifications',
-              section: 'notifications' as const,
+              section: 'notifications' as SettingsSection,
+              onPress: undefined as (() => void) | undefined,
             },
-            { icon: MapPin, label: 'Location', section: 'location' as const },
-            { icon: Shield, label: 'Privacy', section: 'privacy' as const },
+            {
+              icon: MapPin,
+              label: 'Location',
+              section: 'location' as SettingsSection,
+              onPress: undefined as (() => void) | undefined,
+            },
+            {
+              icon: Shield,
+              label: 'Privacy',
+              section: 'privacy' as SettingsSection,
+              onPress: undefined as (() => void) | undefined,
+            },
+            {
+              icon: Sliders,
+              label: 'Preferences',
+              section: undefined as SettingsSection | undefined,
+              onPress: () => router.push('/preferences'),
+            },
             {
               icon: HelpCircle,
               label: 'Help & Support',
-              section: 'help' as const,
+              section: 'help' as SettingsSection,
+              onPress: undefined as (() => void) | undefined,
             },
           ].map((item) => (
             <Pressable
-              key={item.section}
+              key={item.label}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setSection(item.section);
+                if (item.onPress) {
+                  item.onPress();
+                } else if (item.section) {
+                  setSection(item.section);
+                }
               }}
-              className="flex-row items-center justify-between py-4 border-b border-tribes-border"
+              className="flex-row items-center justify-between py-4 border-b"
+              style={{ borderColor: colors.border }}
             >
               <View className="flex-row items-center">
-                <View className="w-10 h-10 rounded-xl bg-tribes-card items-center justify-center">
-                  <item.icon size={20} color="#FF7B4A" />
+                <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: colors.card }}>
+                  <item.icon size={20} color={colors.accent} />
                 </View>
-                <Text className="text-white ml-4">{item.label}</Text>
+                <Text style={{ color: colors.text }} className="ml-4">{item.label}</Text>
               </View>
-              <ChevronRight size={20} color="#78716C" />
+              <ChevronRight size={20} color={colors.muted} />
             </Pressable>
           ))}
 
@@ -526,10 +548,10 @@ export default function SettingsScreen() {
             onPress={handleLogout}
             className="flex-row items-center py-4 mt-8"
           >
-            <View className="w-10 h-10 rounded-xl bg-tribes-error/20 items-center justify-center">
+            <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: '#EF444420' }}>
               <LogOut size={20} color="#EF4444" />
             </View>
-            <Text className="text-tribes-error ml-4 font-medium">Log Out</Text>
+            <Text className="ml-4 font-medium" style={{ color: '#EF4444' }}>Log Out</Text>
           </Pressable>
         </ScrollView>
       </SafeAreaView>

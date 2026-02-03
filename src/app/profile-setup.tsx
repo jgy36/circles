@@ -19,7 +19,7 @@ import Animated, {
   FadeInUp,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { Camera, Check, User, ArrowLeft } from 'lucide-react-native';
+import { Camera, Check, User, ArrowLeft, ImageIcon } from 'lucide-react-native';
 import { useAppStore } from '@/lib/store';
 import { mockCurrentUser, vibeOptions } from '@/lib/mock-data';
 
@@ -34,6 +34,7 @@ export default function ProfileSetupScreen() {
   const isEditMode = !!currentUser;
 
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const [backgroundUri, setBackgroundUri] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
   const [selectedVibe, setSelectedVibe] = useState<{
@@ -47,6 +48,7 @@ export default function ProfileSetupScreen() {
   useEffect(() => {
     if (currentUser) {
       setAvatarUri(currentUser.avatarUrl || null);
+      setBackgroundUri(currentUser.backgroundUrl || null);
       setDisplayName(currentUser.displayName || '');
       setUsername(currentUser.username || '');
       if (currentUser.vibeStatus) {
@@ -72,6 +74,36 @@ export default function ProfileSetupScreen() {
     }
   };
 
+  const pickBackgroundImage = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 0.8,
+    });
+
+    if (!result.canceled) {
+      setBackgroundUri(result.assets[0].uri);
+    }
+  };
+
+  const takeBackgroundPhoto = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) return;
+
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 0.8,
+    });
+
+    if (!result.canceled) {
+      setBackgroundUri(result.assets[0].uri);
+    }
+  };
+
   const isProfileValid = displayName.length >= 2 && username.length >= 3;
 
   const handleContinue = () => {
@@ -92,6 +124,7 @@ export default function ProfileSetupScreen() {
       displayName,
       username,
       avatarUrl: avatarUri || baseUser.avatarUrl,
+      backgroundUrl: backgroundUri || baseUser.backgroundUrl,
       vibeStatus: selectedVibe
         ? { ...selectedVibe, updatedAt: new Date() }
         : null,
@@ -236,16 +269,57 @@ export default function ProfileSetupScreen() {
                   {isEditMode ? 'Edit your profile' : 'Set up your profile'}
                 </Text>
                 <Text className="text-base text-tribes-muted">
-                  {isEditMode ? 'Update your name, username, or photo' : 'This is how your friends will see you'}
+                  {isEditMode ? 'Update your name, username, or photos' : 'This is how your friends will see you'}
                 </Text>
               </Animated.View>
+
+              {/* Background Image Picker (Edit mode only) */}
+              {isEditMode && (
+                <Animated.View
+                  entering={FadeInUp.delay(200).duration(600)}
+                  className="mt-6 mb-4"
+                >
+                  <Text className="text-sm text-tribes-muted mb-2">
+                    Background Image
+                  </Text>
+                  <Pressable
+                    onPress={pickBackgroundImage}
+                    onLongPress={takeBackgroundPhoto}
+                    className="rounded-2xl overflow-hidden border border-tribes-border"
+                    style={{ height: 120 }}
+                  >
+                    {backgroundUri ? (
+                      <Image
+                        source={{ uri: backgroundUri }}
+                        style={{ width: '100%', height: '100%' }}
+                        contentFit="cover"
+                      />
+                    ) : (
+                      <LinearGradient
+                        colors={['#FF7B4A30', '#1C1917']}
+                        style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+                      >
+                        <ImageIcon size={32} color="#78716C" />
+                        <Text className="text-tribes-muted text-sm mt-2">Tap to choose, hold to take photo</Text>
+                      </LinearGradient>
+                    )}
+                    <View className="absolute bottom-2 right-2 bg-black/50 rounded-full p-2 flex-row items-center">
+                      <Camera size={14} color="#fff" />
+                      <Text className="text-white text-xs ml-1">Change</Text>
+                    </View>
+                  </Pressable>
+                </Animated.View>
+              )}
 
               {/* Avatar Picker */}
               <Animated.View
                 entering={FadeInUp.delay(300).duration(600)}
-                className="items-center mt-10 mb-8"
+                className={`items-center ${isEditMode ? 'mt-4' : 'mt-10'} mb-8`}
               >
-                <Pressable onPress={pickImage}>
+                <Text className="text-sm text-tribes-muted mb-2 self-start">
+                  Profile Photo
+                </Text>
+                <Pressable onPress={pickImage} className="self-center">
                   <View className="w-32 h-32 rounded-full bg-tribes-card border-2 border-tribes-border items-center justify-center overflow-hidden">
                     {avatarUri ? (
                       <Image

@@ -251,7 +251,7 @@ export default function CirclesScreen() {
       <SafeAreaView edges={['top']} className="flex-1">
         {/* Header */}
         <View className="px-4 py-3 border-b border-tribes-border">
-          <Text className="text-2xl font-bold text-white">Circles & Crews</Text>
+          <Text className="text-2xl font-bold text-white">Messages</Text>
         </View>
 
         <FlashList
