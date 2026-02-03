@@ -425,6 +425,20 @@ export default function HomeScreen() {
         <View className="flex-row items-center justify-between px-4 py-3 border-b" style={{ borderColor: colors.border }}>
           <CircleSelector />
           <View className="flex-row items-center">
+            {activeEvent && (
+              <Pressable
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                  router.push(`/event-mode?eventId=${activeEvent.id}`);
+                }}
+                className="rounded-full px-4 py-2 mr-2"
+                style={{ backgroundColor: `${colors.accent}20` }}
+              >
+                <Text className="font-semibold" style={{ color: colors.accent }}>
+                  Event View
+                </Text>
+              </Pressable>
+            )}
             <Pressable
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
